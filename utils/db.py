@@ -1,3 +1,4 @@
-from flask_sqlalchemy import SQLAlchemy
+# Compatibilidad para imports legacy: la única instancia vive en la app factory.
+from hootsitp.extensions import db
 
-db = SQLAlchemy()
+__all__ = ["db"]

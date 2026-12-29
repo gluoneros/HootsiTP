@@ -1,15 +1,10 @@
-FROM alpine:3.20.2
+FROM python:3.12-slim
 
-
-RUN apk  add --no-cache python3-dev \
-    && pip3 install --upgrade pip
-
-FROM python:3.8
-
-ADD . /code
-    
 WORKDIR /code
-    
-RUN pip install -r requirements.txt
-    
-CMD python index.py
+
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+CMD ["gunicorn", "-b", "0.0.0.0:5000", "wsgi:app"]
