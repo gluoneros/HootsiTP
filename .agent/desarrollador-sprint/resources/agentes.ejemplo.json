@@ -1,0 +1,6 @@
+{
+  "pi": {
+    "modelo": "swift",
+    "preparar": ["/home/usuario/proyectos/Habilidades/llamacpp/pi-run.sh", "{modelo}", "--server-only", "--no-web", "-w", "{raiz}"]
+  }
+}

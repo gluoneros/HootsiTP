@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Coordina agentes sobre el backlog. Solo este script escribe el backlog y su documentación.
 disponibles | lanzar --agentes codex,pi [--max N] -- PRUEBAS | tomar ID --agente X
-terminar ID -- PRUEBAS | liberar ID | cerrar-grupo G --aprobado [-- PRUEBAS]"""
-import argparse, contextlib, datetime, json, os, re, subprocess, sys
+terminar ID -- PRUEBAS | liberar ID | cerrar-grupo G --aprobado [-- PRUEBAS]
+verificar-sprint --agente X -- PRUEBAS      (X puede ser 'pi:qwen4': agente:modelo)"""
+import argparse, contextlib, datetime, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sprint-planner/scripts"))
@@ -10,7 +11,9 @@ import sprint  # lector de backlog compartido con planeación
 
 AGENTES = {"codex": ["codex", "exec", "--sandbox", "workspace-write", "{prompt}"],
            "opencode": ["opencode", "run", "{prompt}"],
-           "pi": ["pi", "-p", "{prompt}"]}
+           # pi usa el modelo local: sin --model cae en el proveedor por defecto (401)
+           "pi": {"cmd": ["pi", "--model", "swift-local/{alias}", "-p", "{prompt}"], "local": True,
+                  "modelo": "swift", "comprobar": "http://127.0.0.1:8082/v1/models"}}
 REPORTE = ".ticket-reporte.md"
 
 def fallo(m): sys.exit(f"BLOQUEADO: {m}")
@@ -113,7 +116,33 @@ def tomar(p, tid, agente):
 def prompt(p, tid):
     base = Path(__file__).resolve().parents[1] / "resources/prompt-ticket.md"
     docs = sorted(str(f) for f in (p.raiz / "docs").glob("*.md"))
-    return base.read_text(encoding="utf-8").format(id=tid, ficha=p.datos()[1][tid], docs="\n".join(docs))
+    ficha = p.datos()[1][tid]
+    texto = base.read_text(encoding="utf-8").format(id=tid, ficha=ficha, docs="\n".join(docs))
+    return texto + TDD_REGLAS if es_tdd(ficha) else texto
+
+TDD_REGLAS = """
+TDD ESTRICTO en este ticket (sustituye la regla de implementar primero):
+1. Escribe una prueba y ejecútala: debe FALLAR porque falta la función, no por un error de escritura.
+2. Escribe el código mínimo que la pone en verde. Refactoriza solo en verde. Repite por criterio.
+En el reporte añade una línea por criterio: ROJO [CA-n]: comando → fallo observado.
+"""
+ES_PRUEBA = re.compile(r"(^|/)(tests?|__tests__|e2e|fixtures)/|(^|/)(test_[^/]*|conftest)\.py$|(_test\.\w+|\.(test|spec)\.[jt]sx?)$")
+
+def es_tdd(ficha):
+    return bool(re.search(r"(?mi)^- TDD: *s[ií]", ficha or ""))
+
+def pasan_sin_el_codigo(p, ruta, base, cambiados, pruebas):
+    """Ejecuta las pruebas nuevas sobre el código anterior: si pasan, no comprueban el cambio."""
+    tmp = p.wt / "tdd"
+    git(p.raiz, "worktree", "add", "--detach", str(tmp), base)
+    try:
+        for c in cambiados:
+            if ES_PRUEBA.search(c) and (ruta / c).is_file():
+                (tmp / c).parent.mkdir(parents=True, exist_ok=True)
+                (tmp / c).write_bytes((ruta / c).read_bytes())
+        return subprocess.run(pruebas, cwd=tmp, capture_output=True).returncode == 0
+    finally:
+        git(p.raiz, "worktree", "remove", "--force", str(tmp), check=False)
 
 def terminar(p, tid, pruebas):
     """Verifica, integra en la rama del grupo, vuelve a verificar y registra. Devuelve True si quedó hecho."""
@@ -132,7 +161,11 @@ def terminar(p, tid, pruebas):
         ficha = p.datos()[1][tid]
         ids = [m.split("]")[0] for _, c in sprint.casillas(ficha, "Criterios de aceptación") for m in c.split("[")[1:]]
         faltan = [c for c in ids if f"[{c}]" not in reporte]
-        if not reporte or faltan: return error(f"reporte sin evidencia de: {', '.join(faltan) or 'todo'}")
+        if not reporte or faltan:
+            cola = sprint.leer(p.dir / f"{tid}.log").strip()[-200:]
+            return error(f"reporte sin evidencia de: {', '.join(faltan) or 'todo'}" + (f" · fin del log: {cola!r}" if not reporte and cola else ""))
+        if es_tdd(ficha) and (sin_rojo := [c for c in ids if f"ROJO [{c}]" not in reporte]):
+            return error(f"ticket TDD sin línea ROJO para: {', '.join(sin_rojo)}")
         previo = subprocess.run(pruebas, cwd=ruta, capture_output=True, text=True)
         if previo.returncode: return error(f"pruebas en rojo: {(previo.stdout + previo.stderr)[-300:].strip()}")
         git(ruta, "add", "-A")
@@ -142,6 +175,10 @@ def terminar(p, tid, pruebas):
         cambiados = git(ruta, "diff", "--name-only", f"{base}...HEAD").stdout.split()
         if not cambiados: return error("no hay cambios")
         if any(c.startswith("docs/") for c in cambiados): return error("el agente modificó docs/")
+        if es_tdd(ficha):
+            if not any(ES_PRUEBA.search(c) for c in cambiados): return error("ticket TDD sin pruebas nuevas")
+            if pasan_sin_el_codigo(p, ruta, base, cambiados, pruebas):
+                return error("ticket TDD: las pruebas pasan sin el código nuevo")
         if git(grupo, "merge", "--no-ff", "-qm", f"integra {tid}", f"ticket/{tid}", check=False).returncode:
             git(grupo, "merge", "--abort", check=False)
             return error("conflicto al integrar; actualizar la rama del ticket con la del grupo")
@@ -188,19 +225,109 @@ def cerrar_grupo(p, g, aprobado, pruebas):
         e = p.estado(); e["cerrados"].append(g); p.guardar(e)
         print(f"{g}: cerrado con un commit")
 
+def config(p):
+    propias = sprint.leer(p.dir / "agentes.json")
+    todo = dict(AGENTES)
+    for n, v in (json.loads(propias) if propias else {}).items():
+        base = todo.get(n, {})
+        todo[n] = {**base, **v} if isinstance(v, dict) and isinstance(base, dict) else v
+    return {n: v if isinstance(v, dict) else {"cmd": v} for n, v in todo.items()}
+
+def servido(url):
+    try:
+        with urllib.request.urlopen(url, timeout=5) as r:
+            return json.load(r)["data"][0]["id"]
+    except Exception:
+        return None
+
+def preparar(p, nombre, plantillas):
+    """'agente[:modelo]' → (comando, es_local). Arranca el servidor local solo si no sirve ese modelo."""
+    base, _, modelo = nombre.partition(":")
+    c = plantillas.get(base) or fallo(f"agente desconocido: {base}")
+    modelo = modelo or c.get("modelo", "")
+    alias = modelo
+    if c.get("comprobar"):
+        alias = servido(c["comprobar"])
+        if alias != modelo:
+            if c.get("preparar"):
+                orden = [x.replace("{modelo}", modelo).replace("{raiz}", str(p.raiz)) for x in c["preparar"]]
+                if subprocess.run(orden, stdin=subprocess.DEVNULL).returncode:
+                    fallo(f"no se pudo arrancar el modelo '{modelo}'; arráncalo a mano y repite")
+                alias = servido(c["comprobar"])
+            elif ":" in nombre or not alias:
+                fallo(f"el servidor no está sirviendo '{modelo}' (sirve: {alias}); arráncalo y repite")
+        if not alias: fallo(f"el servidor local no responde en {c['comprobar']}")
+    cmd = [x.replace("{alias}", alias).replace("{modelo}", modelo) for x in c["cmd"]]
+    return cmd, c.get("local", False)
+
+def ejecutar(cmd, texto, cwd, registro):
+    log = open(registro, "w")
+    return subprocess.Popen([x.replace("{prompt}", texto) for x in cmd], cwd=cwd,
+                            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+
+def verificar_sprint(p, nombre, pruebas, plantillas):
+    ts = p.datos()[0]
+    if any(t["estado"] != "hecho" for t in ts): fallo("quedan tickets sin terminar")
+    abiertos = sorted({t["grupo"] for t in ts} - set(p.estado()["cerrados"]))
+    if abiertos: fallo(f"grupos sin cerrar: {', '.join(abiertos)}")
+    dod = re.findall(r"(?m)^- \[[ xX]\] *(DOD-\d+):", sprint.leer(p.backlog))
+    if not dod: fallo("el backlog no tiene 'Definition of Done del sprint'; añádelo con sprint-planner")
+    autores = set(re.findall(r"(?m)^- Agente: *(\S+)", sprint.leer(p.doc)))
+    if nombre in autores or (":" not in nombre and any(a.split(":")[0] == nombre for a in autores)):
+        fallo(f"el verificador debe ser distinto; implementaron: {', '.join(sorted(autores))}")
+    if not pruebas: fallo("indica las pruebas tras --")
+    cmd, _ = preparar(p, nombre, plantillas)
+    ruta = p.wt / "verificacion"
+    git(p.raiz, "worktree", "add", "--detach", str(ruta), "HEAD")
+    try:
+        commit = git(p.raiz, "rev-parse", "--short", "HEAD").stdout.strip()
+        suite = subprocess.run(pruebas, cwd=ruta, capture_output=True, text=True).returncode
+        base = Path(__file__).resolve().parents[1] / "resources/prompt-verificacion.md"
+        texto = base.read_text(encoding="utf-8").format(backlog=p.backlog, doc=p.doc, docs=p.raiz / "docs",
+                                                        pruebas=" ".join(pruebas))
+        proc = ejecutar(cmd, texto, ruta, p.dir / "verificacion.log")
+        try: proc.wait(timeout=3600)
+        except subprocess.TimeoutExpired: proc.kill()
+        reporte = sprint.leer(ruta / REPORTE).strip()
+        tocados = git(ruta, "status", "--porcelain", "--untracked-files=no").stdout.strip()
+    finally:
+        git(p.raiz, "worktree", "remove", "--force", str(ruta), check=False)
+    res = {d: (re.search(rf"(?m)^\W*{d}\b\W*(PASA|FALLA|MANUAL)\b", reporte) or [None, "SIN RESPUESTA"])[1] for d in dod}
+    if suite or "FALLA" in res.values(): veredicto = "NO CUMPLIDO"
+    elif tocados or "SIN RESPUESTA" in res.values(): veredicto = "VERIFICACIÓN NO VÁLIDA"
+    elif "MANUAL" in res.values(): veredicto = "PENDIENTE DE COMPROBACIÓN MANUAL"
+    else: veredicto = "CUMPLIDO"
+    with p.candado():
+        t = sprint.leer(p.backlog)
+        for d, r in res.items():
+            marca = "x" if r == "PASA" and not tocados else " "
+            t = re.sub(rf"(?m)^- \[[ xX]\] *{d}:", f"- [{marca}] {d}:", t)
+        p.backlog.write_text(t, encoding="utf-8")
+        cita = "\n".join(f"  {l}" for l in reporte.splitlines()) or "  (sin reporte)"
+        p.anotar("Verificación final", f"### {datetime.date.today()} · {veredicto}\n- Verificador: {nombre} · commit {commit}\n"
+                 f"- Suite `{' '.join(pruebas)}`: exit {suite}\n" + "".join(f"- {d}: {r}\n" for d, r in res.items())
+                 + (f"- El verificador modificó archivos: {tocados}\n" if tocados else "") + f"- Reporte:\n{cita}")
+    print(veredicto, *(f"{d}: {r}" for d, r in res.items()), sep="\n")
+    return veredicto == "CUMPLIDO"
+
 def lanzar(p, nombres, maximo, pruebas, plantillas):
-    malos = [n for n in nombres if n not in plantillas]
+    malos = [n for n in nombres if n.split(":")[0] not in plantillas]
     if malos: fallo(f"agente desconocido: {', '.join(malos)}")
     lote = disponibles(p)[:maximo]
     if not lote: return print("No hay tickets disponibles")
     procesos = []
+    preparados, local_ocupado = {}, False
     for i, t in enumerate(lote):
         agente = nombres[i % len(nombres)]
+        if plantillas[agente.split(":")[0]].get("local"):
+            if local_ocupado:  # una GPU: un ticket local por tanda
+                print(f"{t['id']}: espera a la siguiente tanda (modelo local ocupado)"); continue
+            local_ocupado = True
+        if agente not in preparados: preparados[agente] = preparar(p, agente, plantillas)
         ruta = tomar(p, t["id"], agente)
-        cmd = [x.replace("{prompt}", prompt(p, t["id"])) for x in plantillas[agente]]
-        log = open(p.dir / f"{t['id']}.log", "w")
         try:
-            procesos.append((t["id"], subprocess.Popen(cmd, cwd=ruta, stdout=log, stderr=subprocess.STDOUT)))
+            proc = ejecutar(preparados[agente][0], prompt(p, t["id"]), ruta, p.dir / f"{t['id']}.log")
+            procesos.append((t["id"], proc))
             print(f"{t['id']} → {agente}")
         except OSError as ex:
             print(f"{t['id']}: no se pudo lanzar {agente} ({ex})"); liberar(p, t["id"])
@@ -215,7 +342,7 @@ def main():
     if "--" in argv:
         i = argv.index("--"); argv, pruebas = argv[:i], argv[i + 1:]
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("orden", choices=["disponibles", "lanzar", "tomar", "terminar", "liberar", "cerrar-grupo"])
+    a.add_argument("orden", choices=["disponibles", "lanzar", "tomar", "terminar", "liberar", "cerrar-grupo", "verificar-sprint"])
     a.add_argument("id", nargs="?")
     a.add_argument("--proyecto", default=".")
     a.add_argument("--agente", default="manual")
@@ -227,9 +354,8 @@ def main():
     if x.orden == "disponibles":
         for t in disponibles(p): print(t["id"], t["grupo"], t["titulo"])
     elif x.orden == "lanzar":
-        propias = sprint.leer(p.dir / "agentes.json")
-        lanzar(p, x.agentes.split(","), x.max, pruebas or fallo("indica las pruebas tras --"),
-               {**AGENTES, **(json.loads(propias) if propias else {})})
+        lanzar(p, x.agentes.split(","), x.max, pruebas or fallo("indica las pruebas tras --"), config(p))
+    elif x.orden == "verificar-sprint": sys.exit(0 if verificar_sprint(p, x.agente, pruebas, config(p)) else 1)
     elif not x.id: fallo("falta el ID")
     elif x.orden == "tomar":
         ruta = tomar(p, x.id, x.agente); print(ruta); print(prompt(p, x.id))

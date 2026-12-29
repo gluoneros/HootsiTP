@@ -19,7 +19,7 @@ El backlog debe permitir que otro agente, sin esta conversación, sepa qué hace
 Si ya hay sprint activo: `python <skill>/scripts/sprint.py retomar <proyecto>`, lee la "Bitácora" y "Errores" de su documentación y comprueba `git status`. Si el repo contradice el backlog, dilo antes de seguir.
 
 ## 1. Leer
-1. `docs/spec.md`, `docs/historias_usuario.md`, `docs/arquitectura.md`, `docs/brechas.md`, `README` y backlogs anteriores.
+1. `docs/spec.md`, `docs/historias_usuario.md`, `docs/arquitectura.md`, `docs/brechas.md`, `README`, backlogs anteriores y el último `docs/postmortem-sprint*.md`. Cada ajuste crítico (`A001-1`) entra como ticket que lo cita, o va a "Sin planificar" con la razón que apruebe el usuario; propón los deseables y optimizaciones que quepan.
 2. El código que toca el objetivo: confirma rutas, nombres, firmas y el comando de pruebas. No planifiques sobre archivos que no abriste.
 3. Anota cada hallazgo **en el momento** en la documentación (no al final), con evidencia `ruta:línea` o salida.
 Si faltan historias o arquitectura, dilo y propón documentarlas; si el usuario sigue, márcalo como supuesto.
@@ -36,7 +36,20 @@ Las decisiones que cambian el plan las toma el usuario: 2-3 opciones y tu recome
 - Cada ticket lleva ficha completa con pasos. Las pruebas van después de implementar, dentro del mismo ticket.
 - Lo que no cabe va a `sprints.md`, sección "Sin planificar", con su razón.
 
+- Tickets de lógica de negocio (reglas, cálculos, permisos, transformaciones): añade `- TDD: sí` a la ficha. Interfaz, configuración y documentación no lo llevan.
+- Los tickets `BUG` que crean las pruebas no cuentan en la capacidad planificada; indícalos aparte al cerrar.
+
 Nada de "TBD", "manejar errores" o "añadir validaciones" sin decir cuáles. Si no sabes una ruta o firma, escribe "Por confirmar en el paso N" y haz de ese paso la confirmación.
+
+### Definition of Done del sprint
+El backlog **termina** con esta sección, acordada con el usuario:
+
+```markdown
+## Definition of Done del sprint
+- [ ] DOD-1: la suite completa pasa → `comando` → exit 0
+- [ ] DOD-2: HU-001 funciona de principio a fin → prueba o pasos → resultado esperado
+```
+Entre 3 y 8 puntos comprobables: objetivo del sprint, historias Must, errores importantes, seguridad básica (sin secretos versionados) y documentación al día. Cada uno dice cómo comprobarlo. Las casillas las marca solo la verificación final.
 
 ## 4. Revisar
 1. `python <skill>/scripts/sprint.py mapa <proyecto>` escribe el mapa de progreso.

@@ -111,8 +111,11 @@ def revisar(raiz):
                 entrada = fichas(doc).get(i, "")
                 if "Evidencia:" not in entrada: err.append(f"{i}: completado sin evidencia registrada")
             if t["estado"] == "bloqueado" and i not in doc: err.append(f"{i}: bloqueo sin explicar en la documentación")
+        dod = re.findall(r"(?m)^- \[[ xX]\] *DOD-\d+:(.*)$", texto.partition("## Definition of Done del sprint")[2])
+        if not dod: err.append(f"{p.name}: falta 'Definition of Done del sprint' con puntos DOD-n")
+        elif any("→" not in d for d in dod): err.append(f"{p.name}: hay un DOD sin forma de comprobarlo (→)")
         cap = re.search(r"Capacidad Planificada:\*{0,2} *(\d+)", texto)
-        total = sum(int(t["sp"]) for t in ts if t["sp"].isdigit())
+        total = sum(int(t["sp"]) for t in ts if t["sp"].isdigit() and "-BUG" not in t["id"])
         if not cap: err.append(f"{p.name}: falta 'Capacidad Planificada: N'")
         elif total > int(cap[1]): err.append(f"{p.name}: {total} SP superan la capacidad {cap[1]}")
         for m in sorted(set(re.findall(r"\bTBD\b|\[N\]|\[(?:Descripci|Nombre|Criterio|YYYY|ruta|Componente)[^\]]*\]", texto))):
@@ -127,6 +130,14 @@ def revisar(raiz):
         hu = re.search(r"HU-\d{3}", b)[0]
         if re.search(r"(?m)^- Prioridad: *Must", b) and not re.search(r"(?m)^- Situación: *Existente", b) and hu not in planeado:
             err.append(f"{hu}: historia Must sin ticket ni nota en 'Sin planificar'")
+    for pm in sorted((raiz / "docs").glob("postmortem-sprint*.md")):
+        m = re.search(r"(?ms)^## Ajustes críticos\n(.*?)(?=^## |\Z)", leer(pm))
+        n = re.search(r"sprint(\d{3})", pm.name)[1]
+        posteriores = [b for b in backlogs(raiz) if re.search(r"sprint(\d{3})", b.name)[1] > n]
+        if m and posteriores:
+            donde = "".join(leer(b) for b in posteriores) + leer(raiz / "docs/sprints.md")
+            err += [f"{a}: ajuste crítico del postmortem {n} sin recoger"
+                    for a in re.findall(r"(?m)^\| *(A\d{3}-\d+)", m[1]) if not re.search(rf"{a}(?!\d)", donde)]
     return err or ([] if todos else ["no hay docs/backlog-sprint*.md"])
 
 if __name__ == "__main__":
