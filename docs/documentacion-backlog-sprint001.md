@@ -83,6 +83,12 @@ HootsiTP parte de un prototipo CRUD mínimo en Flask + SQLAlchemy + MySQL (`app.
 
 - 2026-12-29 · grupo S001-G2 aprobado y cerrado
 
+- 2026-12-29 · S001-T8 integrado por codex
+
+- 2026-12-29 · S001-T9 integrado por codex
+
+- 2026-12-29 · grupo S001-G3 aprobado y cerrado
+
 ## 6. Errores y bloqueos
 | Ticket | Qué falló | Qué se intentó | Estado |
 |---|---|---|---|
@@ -95,6 +101,8 @@ HootsiTP parte de un prototipo CRUD mínimo en Flask + SQLAlchemy + MySQL (`app.
 ModuleNotFoundError: No module named 'greenlet'
 
 - S001-T7 (pi, intento 1): reporte sin evidencia de: CA-1, CA-2, CA-3
+
+- S001-T8 (codex, intento 1): reporte sin evidencia de: ...
 
 ## 7. Registro de desarrollo por ticket
 Se completará automáticamente al integrar cada ticket con `.agent/desarrollador-sprint/scripts/tickets.py`.
@@ -256,6 +264,48 @@ Se completará automáticamente al integrar cada ticket con `.agent/desarrollado
   - `pytest -q` literal no arrancó: el plugin global `pytest_playwright` falló al importar `greenlet` (`ModuleNotFoundError`).
   - Verificación ejecutable: `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q` → 92 passed en 20.51s. El autoload se desactivó para esquivar el plugin de entorno; no se añadieron dependencias.
   - No se modificó `docs/` según la instrucción explícita del ticket. No quedan pendientes de implementación dentro del alcance de S001-T7.
+- Revisión: pendiente del usuario
+
+### [S001-T8] API REST de artículos (/api/v1/items) con filtros, paginación y baja lógica
+- Agente: codex · 2026-12-29
+- Implementación: hootsitp/api/items.py, tests/test_api_items.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S001-T8
+  
+  - [CA-1] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. python3 -m pytest -q tests/test_api_items.py` → pasó; validó alta con defaults (`stock=0`, `status=activo`, `attributes={}`), precio negativo y referencias ausentes (9 passed antes de ampliar caso; suite final incluye precio string inválido).
+  - [CA-2] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. python3 -m pytest -q` → pasó; filtros `kind`, `category_id`, `location_id`, `status`, búsqueda insensible a mayúsculas y paginación exacta comprobados; `page_size=101` y `page` inválido devuelven 400 (102 passed).
+  - [CA-3] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. python3 -m pytest -q` → pasó; PATCH cambia campos, attributes y active, rechaza `stock` con 400 y conserva la fila (102 passed).
+  - [CA-4] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. python3 -m pytest -q` → pasó; el artículo inactivo se omite del listado default y sigue accesible por ID; `active=false` lo incluye (102 passed).
+  
+  ## Hallazgos, decisiones y pendientes
+  
+  - La suite completa terminó con `102 passed in 23.61s` usando autoload de plugins externos desactivado y `PYTHONPATH=.`.
+  - El `pytest -q` directo no pudo iniciar porque un plugin global `pytest-playwright` importa `greenlet`, que no está instalado. No se agregó ninguna dependencia; se ejecutó la suite mediante el comando anterior.
+  - El contrato de este ticket solo pide que `attributes` sea un objeto JSON; la validación de campos dinámicos por categoría descrita en ESC-003 de la spec no se añadió al alcance de S001-T8.
+  - `git diff --check` terminó sin errores. No se modificaron archivos de `docs/`.
+- Revisión: pendiente del usuario
+
+### [S001-T9] Movimientos de mercancía (in/out) transaccionales con bloqueo de fila
+- Agente: codex · 2026-12-29
+- Implementación: hootsitp/api/movements.py, hootsitp/services/__init__.py, hootsitp/services/movements.py, tests/test_api_movements.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S001-T9
+  
+  [CA-1] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_movements.py` → validación de tipo, cantidad positiva entera (incluye `bool` y `float`), motivo y ubicación: cubiertos; ubicación inexistente devuelve `404`; archivo completo: 10 passed, 1 skipped.
+  [CA-2] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_movements.py::test_merchandise_in_out_and_paginated_history` → entrada 10 y salida 4, stock 6 e historial cronológico paginado con usuario, fecha, ubicación y motivo: passed.
+  [CA-3] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_movements.py::test_insufficient_stock_rolls_back_without_history` → salida mayor al stock devuelve `409`/`stock_insufficient`, conserva stock 6 y no inserta movimiento: passed.
+  [CA-4] `rg -n "with_for_update|test_concurrent_withdrawals" hootsitp/services/movements.py tests/test_api_movements.py` → servicio usa `.with_for_update()` y existe prueba ESC-009; la prueba PostgreSQL se saltó porque `TEST_DATABASE_URL` no está configurada.
+  [CA-5] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_movements.py::test_location_not_found_and_enser_rejected` → movimiento sobre `enser` devuelve `400`: passed.
+  
+  ## Hallazgos, decisiones y pendientes
+  
+  - Suite completa: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q` → `112 passed, 1 skipped`.
+  - `git diff --check` → sin errores.
+  - `pytest -q` directo no pudo iniciar: un plugin global `pytest-playwright` falla al importar porque falta `greenlet`. Se ejecutó la suite con autoload de plugins externos desactivado; no se añadió ninguna dependencia.
+  - Pendiente verificar ESC-009 en PostgreSQL configurando `TEST_DATABASE_URL`; el entorno usado solo permitió la verificación SQLite.
+  - No se modificó `docs/` conforme al alcance indicado.
 - Revisión: pendiente del usuario
 
 ## 8. Guía de pruebas

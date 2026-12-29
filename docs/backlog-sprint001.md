@@ -2,13 +2,13 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**7/9 tickets · 21/29 SP**
+**9/9 tickets · 29/29 SP**
 
 - S001-G1 `████████` 3/3
 - S001-G2 `████████` 4/4
-- S001-G3 `░░░░░░░░` 0/2
+- S001-G3 `████████` 2/2
 
-**Siguiente acción:** S001-T8 API REST de artículos (/api/v1/items) con filtros, paginación y baja lógica → 1. Crear `hootsitp/api/items.py` con `bp = Blueprint("api_items", __name__)` y `serialize_item(item)`.
+**Siguiente acción:** Sprint completado
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -168,8 +168,8 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S001-T8 | API REST de artículos (/api/v1/items) con filtros, paginación y baja lógica | 3 | S001-T4, S001-T6, S001-T7 | ⬜ |
-| S001-T9 | Movimientos de mercancía (in/out) transaccionales con bloqueo de fila | 5 | S001-T8 | ⬜ |
+| S001-T8 | API REST de artículos (/api/v1/items) con filtros, paginación y baja lógica | 3 | S001-T4, S001-T6, S001-T7 | ✅ |
+| S001-T9 | Movimientos de mercancía (in/out) transaccionales con bloqueo de fila | 5 | S001-T8 | ✅ |
 
 ### [S001-T8] API REST de artículos (/api/v1/items) con filtros, paginación y baja lógica
 - Historia o requisito: RF-003, RF-009, RF-010, RF-012, RNF-005
@@ -177,15 +177,15 @@
 - Archivos: crear `hootsitp/api/items.py` · crear `tests/test_api_items.py`
 - Interfaces: recibe `Item`, `Category`, `Location`, `User`, `db`, `error_response` (`S001-T1`) y `login_required` (`S001-T4`); entrega `bp: Blueprint` registrado automáticamente en `/api/v1` y función reutilizable `serialize_item(item: Item) -> dict`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `POST /api/v1/items` valida `name` no vacío, `price >= 0` numérico, `serial_number`, `manufacturer`, `category_id` existente (`404` si no), `location_id` y `responsible_id` opcionales (`404` si no existen), inicializa `stock=0` para `mercancia` y `status="activo"` para `enser`, acepta `attributes` como dict (default `{}`) y devuelve `201`.
-  - [ ] [CA-2] `GET /api/v1/items` soporta `kind`, `category_id`, `location_id`, `status`, `q` (búsqueda case-insensitive en `name`, `serial_number`, `manufacturer`), `active` (default `true`), `page` (default `1`) y `page_size` (default `25`, máx `100`), y responde `200 {"items": [...], "total": int, "page": int, "page_size": int}`.
-  - [ ] [CA-3] `PATCH /api/v1/items/<id>` actualiza campos base editables, `attributes` y `active` (baja lógica), sin permitir cambiar `stock` directamente ni borrar físicamente.
-  - [ ] [CA-4] Un artículo marcado con `active=False` deja de aparecer en `GET /api/v1/items` por defecto, pero sigue accesible por `GET /api/v1/items/<id>` (escenario `ESC-008`).
+  - [x] [CA-1] `POST /api/v1/items` valida `name` no vacío, `price >= 0` numérico, `serial_number`, `manufacturer`, `category_id` existente (`404` si no), `location_id` y `responsible_id` opcionales (`404` si no existen), inicializa `stock=0` para `mercancia` y `status="activo"` para `enser`, acepta `attributes` como dict (default `{}`) y devuelve `201`.
+  - [x] [CA-2] `GET /api/v1/items` soporta `kind`, `category_id`, `location_id`, `status`, `q` (búsqueda case-insensitive en `name`, `serial_number`, `manufacturer`), `active` (default `true`), `page` (default `1`) y `page_size` (default `25`, máx `100`), y responde `200 {"items": lista, "total": int, "page": int, "page_size": int}`.
+  - [x] [CA-3] `PATCH /api/v1/items/<id>` actualiza campos base editables, `attributes` y `active` (baja lógica), sin permitir cambiar `stock` directamente ni borrar físicamente.
+  - [x] [CA-4] Un artículo marcado con `active=False` deja de aparecer en `GET /api/v1/items` por defecto, pero sigue accesible por `GET /api/v1/items/<id>` (escenario `ESC-008`).
 - Pasos:
-  - [ ] 1. Crear `hootsitp/api/items.py` con `bp = Blueprint("api_items", __name__)` y `serialize_item(item)`.
-  - [ ] 2. Implementar `GET /items`, `POST /items`, `GET /items/<int:item_id>` y `PATCH /items/<int:item_id>` con validación de tipos/valores y errores uniformes (`400`, `401`, `404`).
-  - [ ] 3. Crear `tests/test_api_items.py` cubriendo CA-1 a CA-4 (incluyendo paginación exacta, búsqueda `q`, `400` con `price < 0` o `page_size` inválido, y `ESC-008`).
-  - [ ] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
+  - [x] 1. Crear `hootsitp/api/items.py` con `bp = Blueprint("api_items", __name__)` y `serialize_item(item)`.
+  - [x] 2. Implementar `GET /items`, `POST /items`, `GET /items/<int:item_id>` y `PATCH /items/<int:item_id>` con validación de tipos/valores y errores uniformes (`400`, `401`, `404`).
+  - [x] 3. Crear `tests/test_api_items.py` cubriendo CA-1 a CA-4 (incluyendo paginación exacta, búsqueda `q`, `400` con `price < 0` o `page_size` inválido, y `ESC-008`).
+  - [x] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_api_items.py` y previos en verde (exit 0).
 
 ### [S001-T9] Movimientos de mercancía (in/out) transaccionales con bloqueo de fila
@@ -194,14 +194,14 @@
 - Archivos: crear `hootsitp/services/__init__.py` · crear `hootsitp/services/movements.py` · crear `hootsitp/api/movements.py` · crear `tests/test_api_movements.py`
 - Interfaces: recibe `Item`, `Movement`, `Location`, `Category`, `db`, `error_response` (`S001-T1`) y `get_current_user`, `login_required` (`S001-T4`); entrega `register_merchandise_movement(item_id: int, user_id: int, move_type: str, quantity: int, reason: str, location_id: int | None) -> tuple[Movement, Item]` y `bp: Blueprint` registrado automáticamente en `/api/v1`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `POST /api/v1/items/<id>/movements` sobre artículo `mercancia` valida `type` en `{"in", "out"}`, `quantity` entero `> 0` (rechaza floats, bool, `<= 0` con `400`), `reason` no vacío y `location_id` existente si se informa (`404` si no).
-  - [ ] [CA-2] Entrada `in` con `quantity: 10` seguida de salida `out` con `quantity: 4` deja `stock == 6` y `GET /api/v1/items/<id>/movements` devuelve ambos movimientos paginados (`page`, `page_size`) con usuario, fecha, ubicación y motivo (`ESC-005`).
-  - [ ] [CA-3] Salida `out` con `quantity > stock` ejecuta rollback, devuelve `409` con error uniforme (`stock_insufficient`), no inserta fila en `movements` y conserva el saldo anterior (`ESC-006`).
-  - [ ] [CA-4] La consulta del artículo usa `.with_for_update()` dentro de la transacción (`RNF-002`) e incluye test concurrente de `ESC-009` (saltado solo si no existe `TEST_DATABASE_URL` PostgreSQL).
-  - [ ] [CA-5] Intentar registrar un movimiento de tipo `in`/`out` sobre un artículo de categoría `enser` responde `400`.
+  - [x] [CA-1] `POST /api/v1/items/<id>/movements` sobre artículo `mercancia` valida `type` en `{"in", "out"}`, `quantity` entero `> 0` (rechaza floats, bool, `<= 0` con `400`), `reason` no vacío y `location_id` existente si se informa (`404` si no).
+  - [x] [CA-2] Entrada `in` con `quantity: 10` seguida de salida `out` con `quantity: 4` deja `stock == 6` y `GET /api/v1/items/<id>/movements` devuelve ambos movimientos paginados (`page`, `page_size`) con usuario, fecha, ubicación y motivo (`ESC-005`).
+  - [x] [CA-3] Salida `out` con `quantity > stock` ejecuta rollback, devuelve `409` con error uniforme (`stock_insufficient`), no inserta fila en `movements` y conserva el saldo anterior (`ESC-006`).
+  - [x] [CA-4] La consulta del artículo usa `.with_for_update()` dentro de la transacción (`RNF-002`) e incluye test concurrente de `ESC-009` (saltado solo si no existe `TEST_DATABASE_URL` PostgreSQL).
+  - [x] [CA-5] Intentar registrar un movimiento de tipo `in`/`out` sobre un artículo de categoría `enser` responde `400`.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/services/__init__.py` y `hootsitp/services/movements.py` con `register_merchandise_movement(...)` usando transacción atómica y `.with_for_update()` sobre `Item`.
-  - [ ] 2. Crear `hootsitp/api/movements.py` con `bp = Blueprint("api_movements", __name__)` exponiendo `POST /items/<int:item_id>/movements` y `GET /items/<int:item_id>/movements` (paginado cronológico).
-  - [ ] 3. Crear `tests/test_api_movements.py` cubriendo CA-1 a CA-5 (`ESC-005`, `ESC-006`, rechazo de `quantity` inválida/bool/float, rechazo en `enser`, `ESC-008` conservando historial y test `ESC-009` con dos hilos sobre `TEST_DATABASE_URL`).
-  - [ ] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
+  - [x] 1. Crear `hootsitp/services/__init__.py` y `hootsitp/services/movements.py` con `register_merchandise_movement(...)` usando transacción atómica y `.with_for_update()` sobre `Item`.
+  - [x] 2. Crear `hootsitp/api/movements.py` con `bp = Blueprint("api_movements", __name__)` exponiendo `POST /items/<int:item_id>/movements` y `GET /items/<int:item_id>/movements` (paginado cronológico).
+  - [x] 3. Crear `tests/test_api_movements.py` cubriendo CA-1 a CA-5 (`ESC-005`, `ESC-006`, rechazo de `quantity` inválida/bool/float, rechazo en `enser`, `ESC-008` conservando historial y test `ESC-009` con dos hilos sobre `TEST_DATABASE_URL`).
+  - [x] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_api_movements.py` y previos en verde (exit 0).
