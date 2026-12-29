@@ -114,14 +114,16 @@ def test_history_survives_item_deactivation(client, db_session, movement_setup):
 def test_concurrent_withdrawals_serialize_on_postgres(app, movement_setup):
     user, item, _, _ = movement_setup
     with app.app_context():
-        db.session.get(Item, item.id).stock = 5
+        user_id = user.id
+        item_id = item.id
+        db.session.get(Item, item_id).stock = 5
         db.session.commit()
 
     def withdraw():
         client = app.test_client()
         with client.session_transaction() as session:
-            session["user_id"] = user.id
-        return client.post(f"/api/v1/items/{item.id}/movements", json={
+            session["user_id"] = user_id
+        return client.post(f"/api/v1/items/{item_id}/movements", json={
             "type": "out", "quantity": 4, "reason": "Concurrencia",
         }).status_code
 
@@ -129,4 +131,4 @@ def test_concurrent_withdrawals_serialize_on_postgres(app, movement_setup):
         results = list(pool.map(lambda _: withdraw(), range(2)))
     assert sorted(results) == [201, 409]
     with app.app_context():
-        assert db.session.get(Item, item.id).stock == 1
+        assert db.session.get(Item, item_id).stock == 1

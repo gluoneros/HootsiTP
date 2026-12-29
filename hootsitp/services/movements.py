@@ -14,7 +14,13 @@ def register_merchandise_movement(
     reason: str,
     location_id: int | None,
 ) -> tuple[Movement, Item]:
-    item = db.session.query(Item).filter_by(id=item_id).with_for_update().one_or_none()
+    item = (
+        db.session.query(Item)
+        .filter_by(id=item_id)
+        .populate_existing()
+        .with_for_update()
+        .one_or_none()
+    )
     if item is None:
         raise LookupError("Item not found")
     category = db.session.get(Category, item.category_id)
