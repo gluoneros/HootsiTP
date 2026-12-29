@@ -8,17 +8,15 @@ Para cumplir [spec.md](file:///home/usuario/proyectos/HootsiTP/docs/spec.md), la
 ## Componentes
 | Componente | Responsabilidad | Ubicación | Depende de | Marca |
 |---|---|---|---|---|
-| Aplicación Flask / rutas actuales | Instancia `app`, modelo `Inventory`, vistas CRUD y JSON ad-hoc | `app.py` | `config.py`, `routes/routes.py`, `models/inventorys.py` | [verificado: app.py:1-99] |
-| Blueprint `inventory` | Expone `GET /add` (otras rutas comentadas) | `routes/routes.py` | `models/inventorys.py` | [verificado: routes/routes.py:1-30] |
-| Modelo duplicado | Define clase `Inventory` sobre `utils.db.db` | `models/inventorys.py` | `utils/db.py` | [verificado: models/inventorys.py:1-14] |
-| Instancia DB huérfana | Declara `db = SQLAlchemy()` sin `init_app(app)` | `utils/db.py` | `flask_sqlalchemy` | [verificado: utils/db.py:1-3] |
-| Configuración actual | Lee variables `MYSQL_*` de `.env` y arma URI MySQL | `config.py` | `python-dotenv`, `os.environ` | [verificado: config.py:1-14] |
-| Arranque alternativo | Llama `db.create_all()` sobre `utils.db.db` y `app.run(debug=True)` | `index.py` | `app.py`, `utils/db.py` | [verificado: index.py:1-8] |
-| Contenedores actuales | Orquesta `flask_app` y `flask_db` (`mysql`) | `Dockerfile`, `docker-compose.yml` | `requirements.txt`, `index.py` | [verificado: docker-compose.yml:1-20] |
-| Capa de autenticación y RBAC | Sesiones/tokens, hash `bcrypt`/`Argon2`, roles `admin`/`operador` | `auth/` (futuro) | PostgreSQL | [propuesto] |
-| Módulo de catálogo dinámico | Categorías (`mercancia`/`enser`), campos personalizados y baja lógica | `catalog/` (futuro) | PostgreSQL | [propuesto] |
-| Módulo de movimientos e historial | Entradas/salidas de mercancía con bloqueo de fila y eventos de enseres | `movements/` (futuro) | PostgreSQL | [propuesto] |
-| API REST `/api/v1` | Endpoints JSON con formato uniforme de errores | `api/` (futuro) | `auth/`, `catalog/`, `movements/` | [propuesto] |
+| Aplicación Flask / rutas actuales | Envoltorios legacy (`app.py`, `index.py`, `utils/db.py`, `models/inventorys.py`) | `app.py`, `index.py`, `utils/db.py` | `hootsitp` | [verificado] |
+| App factory y configuración | `create_app()`, lectura de entorno (`DATABASE_URL`, `SECRET_KEY`, `BCRYPT_LOG_ROUNDS`), `/health`, errores JSON `/api/*` | `hootsitp/__init__.py`, `hootsitp/config.py`, `hootsitp/extensions.py`, `hootsitp/errors.py` | `Flask`, `SQLAlchemy` | [verificado] |
+| Modelos de datos | `User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement` | `hootsitp/models/` | `hootsitp.extensions.db` | [verificado] |
+| Autenticación y RBAC | Hashing `bcrypt`, cookie de sesión, `login_required`, `roles_required`, `/login`, `/logout` | `hootsitp/auth/`, `hootsitp/web/auth.py`, `templates/login.html` | `hootsitp/models/user.py` | [verificado] |
+| API REST `/api/v1` | `auth`, `users`, `locations`, `categories`, `items`, `movements` (auto-registro por convención) | `hootsitp/api/` | `hootsitp/auth/`, `hootsitp/models/`, `hootsitp/services/` | [verificado] |
+| Servicios de negocio | Movimientos de mercancía (`in`/`out`) con bloqueo de fila (`with_for_update`) | `hootsitp/services/movements.py` | `hootsitp/models/`, `hootsitp.extensions.db` | [verificado] |
+| Contenedores y WSGI | Entrada `wsgi:app`; imagen Python + `gunicorn` en `0.0.0.0:5000`; `postgres:16-alpine` con volumen `pgdata` | `Dockerfile`, `docker-compose.yml`, `wsgi.py`, `.env.example`, `requirements.txt` | `hootsitp` | [verificado] |
+| Módulo de catálogo dinámico (pendiente) | Gestión y validación de `CategoryField` por categoría (`RF-004`, `RF-005`) | `hootsitp/api/categories.py` / web (futuro) | PostgreSQL | [propuesto] |
+| Ciclo de vida de enseres y vistas web (pendiente) | Eventos `activo`/`desgastado`/`de_baja`, dashboard y vistas HTML (`RF-008`, `RF-011`) | `hootsitp/services/`, `hootsitp/web/` (futuro) | PostgreSQL | [propuesto] |
 
 ## Diagrama
 Estado actual (izquierda) y arquitectura objetivo (derecha):
@@ -96,13 +94,13 @@ Los flujos siguientes corresponden a los requisitos `Must` de [spec.md](file:///
 - **Alternativas:** Solo interfaz HTML en el MVP (descartada por el usuario).
 - **Consecuencias:** Facilita futuras integraciones, pero aumenta el esfuerzo de implementación y pruebas iniciales.
 
-### ADR-003: Unificar `db` y modelos en una sola instancia antes de agregar features (propuesta)
-- **Contexto:** `app.py` duplica `db` e `Inventory` frente a `utils/db.py` y `models/inventorys.py`, e `index.py` llama `db.create_all()` sobre la instancia no ligada `[verificado: app.py:9-21]`, `[verificado: index.py:4-5]`, `[verificado: utils/db.py:3]`.
-- **Decisión:** Adoptar patrón factory de Flask (`create_app`) o instancia única `db = SQLAlchemy()` inicializada con `db.init_app(app)` y eliminar el modelo duplicado.
+### ADR-003: Unificar `db` y modelos en una sola instancia antes de agregar features (aceptada — implementada en Sprint 001)
+- **Contexto:** `app.py` duplicaba `db` e `Inventory` frente a `utils/db.py` y `models/inventorys.py`, e `index.py` llamaba `db.create_all()` sobre la instancia no ligada.
+- **Decisión:** Adoptar patrón factory de Flask (`create_app` en `hootsitp/__init__.py`) con instancia única `db = SQLAlchemy()` en `hootsitp/extensions.py` y convertir `app.py`/`utils/db.py`/`models/inventorys.py` en envoltorios.
 - **Alternativas:** Mantener todo en un solo archivo `app.py` (descartada porque dificulta probar y escalar auth, catálogo y movimientos).
-- **Consecuencias:** Habilita pruebas unitarias/integración limpias y un único punto de entrada.
+- **Consecuencias:** Habilitó pruebas unitarias/integración limpias (`112 passed`) y un único punto de entrada (`wsgi:app`).
 
-### ADR-004: Almacenar atributos dinámicos con `category_fields` + valores `JSONB` (propuesta)
+### ADR-004: Almacenar atributos dinámicos con `category_fields` + valores `JSONB` (aceptada — base en Sprint 001)
 - **Contexto:** `RF-004` y `RF-005` requieren agregar, editar y desactivar campos por categoría sin alterar el esquema SQL ni perder valores históricos.
 - **Decisión:** Tabla `category_fields` para el esquema lógico por categoría y columna `JSONB` (`attributes`) en `items` para los valores guardados.
 - **Alternativas:** Modelo EAV (Entity-Attribute-Value) con una tabla de filas por atributo (más joins a 50.000 artículos); columnas dinámicas vía `ALTER TABLE` (riesgoso en producción).

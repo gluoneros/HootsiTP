@@ -314,4 +314,10 @@ Se completará automáticamente al integrar cada ticket con `.agent/desarrollado
 - Verificación manual de contenedores (después de `S001-T2`): copiar `.env.example` a `.env`, completar credenciales, ejecutar `docker compose up --build`, comprobar `GET /health` y reinicio con persistencia del volumen `pgdata`.
 
 ## 9. Cierre
-Pendiente al finalizar Sprint 001.
+- **SP planificados y terminados:** 29/29 SP (9/9 tickets en 3 grupos: `S001-G1`, `S001-G2`, `S001-G3`).
+- **Verificación final:** `python3 -m pytest -p no:playwright -q` → `112 passed, 1 skipped in 26.84s` (el test omitido es `ESC-009` de concurrencia real en PostgreSQL, pendiente de ejecutar con `TEST_DATABASE_URL`).
+- **Cambios de arquitectura:** se unificó la aplicación bajo el paquete `hootsitp/` (`create_app`), con `wsgi.py`, `auth/`, `api/` (`/api/v1/*`), `services/movements.py` y `models/` sobre SQLAlchemy único (`hootsitp.extensions.db`); pendiente sincronizar `docs/arquitectura.md` en el cierre final.
+- **Dependencias nuevas / modificadas en `requirements.txt`:** reemplazo de `mysqlclient` por `psycopg2-binary`; incorporación de `bcrypt`, `gunicorn` y `pytest`.
+- **Despliegue:** `Dockerfile` y `docker-compose.yml` migrados a `postgres:16-alpine` con volumen `pgdata` y `.env.example`; falta verificación manual de `docker compose up --build`.
+- **Deuda generada / pendiente:** `hootsip.dockerfile`, `pyproject.toml` (`requires-python = ">=3.14"`), purga de `.env` histórico en git (`64444bb`/`53cb778`) y funcionalidades de `docs/sprints.md` ("Sin planificar": `RF-004`, `RF-005`, `RF-008`, `RF-011`, `RNF-001`, `RNF-006`).
+- **Lecciones:** desacoplar archivos por ticket permitió paralelizar `T2`/`T3` y `T5`/`T6`/`T7`; en los criterios de aceptación conviene evitar corchetes `[...]` literales porque `tickets.py` los interpreta como IDs de criterio.

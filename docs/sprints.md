@@ -3,7 +3,7 @@ Activo: 001
 
 | Sprint | Fechas | Objetivo | SP plan | SP hechos | Estado |
 |---|---|---|---|---|---|
-| 001 | 2026-12-29 → 2027-01-12 | Fundación Flask + PostgreSQL, limpieza legacy, auth/RBAC, catálogos base y flujo vertical de mercancía (API REST + pruebas) | 29 | - | En curso |
+| 001 | 2026-12-29 → 2027-01-12 | Fundación Flask + PostgreSQL, limpieza legacy, auth/RBAC, catálogos base y flujo vertical de mercancía (API REST + pruebas) | 29 | 29 | Completado |
 
 ## Sin planificar
 | Requisito o historia | Razón |
