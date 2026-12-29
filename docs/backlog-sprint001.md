@@ -2,13 +2,14 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**9/9 tickets · 29/29 SP**
+**9/10 tickets · 29/31 SP**
 
 - S001-G1 `████████` 3/3
 - S001-G2 `████████` 4/4
 - S001-G3 `████████` 2/2
+- S001-G90 `░░░░░░░░` 0/1
 
-**Siguiente acción:** Sprint completado
+**Siguiente acción:** S001-BUG1 D-001: PATCH /items permite editar status y category_id fuera del contrato editable → 1. Quitar la marca de fallo esperado de `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` y ver que falla
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -205,3 +206,30 @@
   - [x] 3. Crear `tests/test_api_movements.py` cubriendo CA-1 a CA-5 (`ESC-005`, `ESC-006`, rechazo de `quantity` inválida/bool/float, rechazo en `enser`, `ESC-008` conservando historial y test `ESC-009` con dos hilos sobre `TEST_DATABASE_URL`).
   - [x] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_api_movements.py` y previos en verde (exit 0).
+
+
+---
+
+### [S001-G90] Defectos
+
+| ID | Ticket | SP | Prioridad | Dependencias | Estado |
+|--|--|--|--|--|--|
+| S001-BUG1 | D-001: PATCH /items permite editar status y category_id fuera del contrato editable | 2 | Alta | Ninguna | ⬜ |
+
+### [S001-BUG1] D-001: PATCH /items permite editar status y category_id fuera del contrato editable
+- Historia o requisito: S001-T8
+- Cambio: corregir: PATCH /api/v1/items/<id> debe aceptar solo campos base + attributes + active (spec línea 78) y rechazar status/category_id con 400 sin mutar → obtenido 200 y status cambiado a "de_baja" (y category_id cambiando kind de enser a mercancia), permitiendo alterar el ciclo de vida de un enser sin historial (RF-008)
+- Archivos: `hootsitp/api/items.py` · `tests/test_sprint001_tester.py`
+- Interfaces: Ninguna
+- Criterios de aceptación:
+  - [ ] [CA-1] `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` pasa sin la marca de fallo esperado
+- Pasos:
+  - [ ] 1. Quitar la marca de fallo esperado de `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` y ver que falla
+  - [ ] 2. Corregir la causa sin cambiar lo que la prueba espera
+- Verificación: suite completa → exit 0
+
+## Definition of Done del sprint
+- [ ] DOD-1: Todos los tickets del Sprint 001 (S001-T1 a S001-T9) están completados y sus grupos cerrados.
+- [ ] DOD-2: La suite completa (`python3 -m pytest -p no:playwright -q`) pasa sin fallos en local (SQLite) y con `TEST_DATABASE_URL` sobre PostgreSQL 16 (`ESC-009` incluido).
+- [ ] DOD-3: No existen credenciales hardcodeadas ni rutas de borrado físico por `GET`, y `docs/arquitectura.md` está sincronizado con los componentes implementados.
+- [ ] DOD-4: El despliegue en contenedor (`docker compose up -d --build`) arranca saludable con `GET /health` → `200 {"status":"ok"}`.

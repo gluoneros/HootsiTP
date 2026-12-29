@@ -89,6 +89,10 @@ HootsiTP parte de un prototipo CRUD mínimo en Flask + SQLAlchemy + MySQL (`app.
 
 - 2026-12-29 · grupo S001-G3 aprobado y cerrado
 
+- 2026-12-29 · pruebas de sprint por opencode:github-copilot/claude-sonnet-4.6: NO VÁLIDO
+
+- 2026-12-29 · pruebas de sprint por opencode:deepseek/deepseek-v4-pro: CON DEFECTOS
+
 ## 6. Errores y bloqueos
 | Ticket | Qué falló | Qué se intentó | Estado |
 |---|---|---|---|
