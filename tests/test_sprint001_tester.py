@@ -784,7 +784,6 @@ def test_t9_ca5_movement_on_enser_400(client, db_session):
 
 
 # ============================================================ defectos
-@pytest.mark.xfail(strict=True, reason="D-001")
 def test_defect_d001_patch_restricted_to_spec_fields(client, db_session):
     """La spec (línea 78) limita PATCH /api/v1/items/<id> a campos base +
     attributes + active. `status` (y `category_id`/`location_id`/

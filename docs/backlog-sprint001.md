@@ -2,14 +2,14 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**9/10 tickets · 29/31 SP**
+**10/10 tickets · 31/31 SP**
 
 - S001-G1 `████████` 3/3
 - S001-G2 `████████` 4/4
 - S001-G3 `████████` 2/2
-- S001-G90 `░░░░░░░░` 0/1
+- S001-G90 `████████` 1/1
 
-**Siguiente acción:** S001-BUG1 D-001: PATCH /items permite editar status y category_id fuera del contrato editable → 1. Quitar la marca de fallo esperado de `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` y ver que falla
+**Siguiente acción:** Sprint completado
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -214,7 +214,7 @@
 
 | ID | Ticket | SP | Prioridad | Dependencias | Estado |
 |--|--|--|--|--|--|
-| S001-BUG1 | D-001: PATCH /items permite editar status y category_id fuera del contrato editable | 2 | Alta | Ninguna | ⬜ |
+| S001-BUG1 | D-001: PATCH /items permite editar status y category_id fuera del contrato editable | 2 | Alta | Ninguna | ✅ |
 
 ### [S001-BUG1] D-001: PATCH /items permite editar status y category_id fuera del contrato editable
 - Historia o requisito: S001-T8
@@ -222,10 +222,10 @@
 - Archivos: `hootsitp/api/items.py` · `tests/test_sprint001_tester.py`
 - Interfaces: Ninguna
 - Criterios de aceptación:
-  - [ ] [CA-1] `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` pasa sin la marca de fallo esperado
+  - [x] [CA-1] `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` pasa sin la marca de fallo esperado
 - Pasos:
-  - [ ] 1. Quitar la marca de fallo esperado de `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` y ver que falla
-  - [ ] 2. Corregir la causa sin cambiar lo que la prueba espera
+  - [x] 1. Quitar la marca de fallo esperado de `tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` y ver que falla
+  - [x] 2. Corregir la causa sin cambiar lo que la prueba espera
 - Verificación: suite completa → exit 0
 
 ## Definition of Done del sprint

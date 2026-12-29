@@ -14,7 +14,10 @@ _CREATE_FIELDS = {
     "name", "price", "serial_number", "manufacturer", "description",
     "category_id", "location_id", "responsible_id", "attributes",
 }
-_EDIT_FIELDS = _CREATE_FIELDS | {"active", "status"}
+_EDIT_FIELDS = {
+    "name", "price", "serial_number", "manufacturer", "description",
+    "attributes", "active",
+}
 _TEXT_FIELDS = {"serial_number", "manufacturer", "description", "status"}
 
 

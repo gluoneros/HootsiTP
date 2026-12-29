@@ -93,6 +93,10 @@ HootsiTP parte de un prototipo CRUD mínimo en Flask + SQLAlchemy + MySQL (`app.
 
 - 2026-12-29 · pruebas de sprint por opencode:deepseek/deepseek-v4-pro: CON DEFECTOS
 
+- 2026-12-29 · S001-BUG1 integrado por codex
+
+- 2026-12-29 · grupo S001-G90 aprobado y cerrado
+
 ## 6. Errores y bloqueos
 | Ticket | Qué falló | Qué se intentó | Estado |
 |---|---|---|---|
@@ -310,6 +314,19 @@ Se completará automáticamente al integrar cada ticket con `.agent/desarrollado
   - `pytest -q` directo no pudo iniciar: un plugin global `pytest-playwright` falla al importar porque falta `greenlet`. Se ejecutó la suite con autoload de plugins externos desactivado; no se añadió ninguna dependencia.
   - Pendiente verificar ESC-009 en PostgreSQL configurando `TEST_DATABASE_URL`; el entorno usado solo permitió la verificación SQLite.
   - No se modificó `docs/` conforme al alcance indicado.
+- Revisión: pendiente del usuario
+
+### [S001-BUG1] D-001: PATCH /items permite editar status y category_id fuera del contrato editable
+- Agente: codex · 2026-12-29
+- Implementación: hootsitp/api/items.py, tests/test_sprint001_tester.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  [CA-1] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_sprint001_tester.py::test_defect_d001_patch_restricted_to_spec_fields` → pasó (1 passed); sin xfail.
+  [CA-1] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q` → pasó (155 passed, 2 skipped).
+  
+  Hallazgos: el allowlist de PATCH heredaba campos de creación, incluyendo `status`, `category_id`, `location_id` y `responsible_id`; por eso aceptaba cambios fuera del contrato editable. La prueba desmarcada reprodujo inicialmente el fallo (`200` en vez de `400`).
+  Decisiones: PATCH ahora permite únicamente `name`, `price`, `serial_number`, `manufacturer`, `description`, `attributes` y `active`. Se retiró la marca xfail del test D-001.
+  Pendientes: ninguno. Se usó `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` porque el autoload ambiental de pytest intentaba cargar `pytest-playwright`, cuya dependencia `greenlet` no está instalada.
 - Revisión: pendiente del usuario
 
 ## 8. Guía de pruebas
