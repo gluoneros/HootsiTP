@@ -73,6 +73,16 @@ HootsiTP parte de un prototipo CRUD mínimo en Flask + SQLAlchemy + MySQL (`app.
 
 - 2026-12-29 · grupo S001-G1 aprobado y cerrado
 
+- 2026-12-29 · S001-T4 integrado por codex
+
+- 2026-12-29 · S001-T5 integrado por codex
+
+- 2026-12-29 · S001-T6 integrado por opencode
+
+- 2026-12-29 · S001-T7 integrado por codex
+
+- 2026-12-29 · grupo S001-G2 aprobado y cerrado
+
 ## 6. Errores y bloqueos
 | Ticket | Qué falló | Qué se intentó | Estado |
 |---|---|---|---|
@@ -83,6 +93,8 @@ HootsiTP parte de un prototipo CRUD mínimo en Flask + SQLAlchemy + MySQL (`app.
   File "/home/usuario/.local/lib/python3.14/site-packages/playwright/_impl/_greenlets.py", line 17, in <module>
     import greenlet
 ModuleNotFoundError: No module named 'greenlet'
+
+- S001-T7 (pi, intento 1): reporte sin evidencia de: CA-1, CA-2, CA-3
 
 ## 7. Registro de desarrollo por ticket
 Se completará automáticamente al integrar cada ticket con `.agent/desarrollador-sprint/scripts/tickets.py`.
@@ -157,6 +169,93 @@ Se completará automáticamente al integrar cada ticket con `.agent/desarrollado
   ## Pendientes
   - `docs/arquitectura.md` no se actualizó porque las reglas del ticket prohíben modificar `docs/`; su sección de componentes aún describe el estado previo a este ticket y conviene actualizarla en un cambio autorizado.
   - `config.py` legacy (lectura obligatoria de variables `MYSQL_*`) queda en el repo fuera del alcance de S001-T3.
+- Revisión: pendiente del usuario
+
+### [S001-T4] Autenticación con bcrypt, sesiones y RBAC (admin/operador)
+- Agente: codex · 2026-12-29
+- Implementación: hootsitp/__init__.py, hootsitp/api/__init__.py, hootsitp/api/auth.py, hootsitp/auth/__init__.py, hootsitp/auth/decorators.py, hootsitp/auth/security.py, hootsitp/web/__init__.py, hootsitp/web/auth.py, templates/login.html, tests/test_auth.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S001-T4
+  
+  [CA-1] `PYTHONPATH=. pytest -q -p no:playwright` → prueba `test_api_login_valid_invalid_inactive_and_no_hash` aprobada; credenciales inválidas/inactivas dan `401` uniforme, login válido no expone `password_hash`.
+  [CA-2] `PYTHONPATH=. pytest -q -p no:playwright` → prueba `test_api_logout_requires_session_and_clears_it` aprobada; `401` sin sesión y `200` al cerrar sesión.
+  [CA-3] `PYTHONPATH=. pytest -q -p no:playwright` → prueba `test_decorators_return_api_401_403_and_web_redirect` aprobada; redirección web `302`, API `401` y rol insuficiente `403`.
+  [CA-4] `PYTHONPATH=. pytest -q -p no:playwright` → prueba `test_api_blueprint_auto_registers_existing_modules` aprobada; blueprint opcional detectado por `find_spec` registrado bajo `/api/v1`.
+  [CA-5] `PYTHONPATH=. pytest -q -p no:playwright` → pruebas de formulario y layout aprobadas; campos y error visibles, viewport y estilos fluidos para ancho de 360px comprobados en el HTML/CSS.
+  
+  ## Hallazgos, decisiones y pendientes
+  
+  - `pytest -q` → no inició las pruebas: el plugin global `pytest_playwright` falló al importar `greenlet` (no instalado).
+  - `pytest -q -p no:playwright` → el proceso no resolvió `hootsitp`; el entorno requiere `PYTHONPATH=.` al invocar pytest.
+  - `PYTHONPATH=. pytest -q -p no:playwright` → **32 passed**. Se desactivó solo el plugin Playwright externo no usado por esta suite.
+  - La cookie usa la sesión firmada de Flask compartida entre rutas web y API, conforme al contrato DEC-01 del ticket. El cargador crea el blueprint API y busca módulos opcionales en cada registro de app para soportar módulos agregados posteriormente.
+  - CA-5 se verificó con la estructura fluida del formulario; no se ejecutó un navegador real a 360px.
+  - `docs/` no se modificó según la instrucción del ticket.
+- Revisión: pendiente del usuario
+
+### [S001-T5] API REST de usuarios (/api/v1/users) solo para admin
+- Agente: codex · 2026-12-29
+- Implementación: hootsitp/api/users.py, tests/test_api_users.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S001-T5
+  
+  - [CA-1] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_users.py` → cubierto por `test_users_endpoints_require_admin_and_do_not_mutate_for_operator`; sin sesión se observó 401 en GET/POST/PATCH y con operador 403 en los tres, sin crear ni modificar usuarios.
+  - [CA-2] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_users.py` → cubierto por `test_admin_creates_user_with_bcrypt_hash_and_duplicate_email_conflicts` y `test_create_user_validates_required_fields_and_password`; creación 201 con hash bcrypt verificable y respuesta sin `password_hash`, email duplicado 409, datos requeridos/contraseña inválida/rol inválido 400.
+  - [CA-3] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_users.py` → cubierto por `test_list_users_excludes_password_hash`; lista 200 y sin `password_hash`.
+  - [CA-4] `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_users.py` → cubierto por `test_patch_user_updates_fields_validates_and_returns_404`; actualiza nombre/rol/active, valida entradas con 400 y responde 404 si el usuario no existe.
+  
+  ## Hallazgos, decisiones y pendientes
+  
+  - El registro automático de `hootsitp.api` ya descubre `users.py`; no fue necesario modificar el factory.
+  - Las respuestas usan una lista explícita de campos (`id`, `name`, `email`, `role`, `active`) para excluir `password_hash`.
+  - Se ejecutó `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q` → **37 passed in 3.73s**, exit 0.
+  - El comando literal `pytest -q` falló antes de recopilar pruebas: el plugin global `pytest_playwright` no pudo importar `greenlet` (`ModuleNotFoundError`). No se añadió ninguna dependencia.
+  - `docs/` no se modificó según la instrucción específica del ticket.
+- Revisión: pendiente del usuario
+
+### [S001-T6] API REST de ubicaciones (/api/v1/locations) con baja lógica
+- Agente: opencode · 2026-12-29
+- Implementación: hootsitp/api/locations.py, tests/test_api_locations.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S001-T6 — API REST de ubicaciones (/api/v1/locations)
+  
+  - [CA-1] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_locations.py -k "list_locations"` → 4 passed (incluye parametrización admin/operador): `GET /api/v1/locations` devuelve `401` sin sesión, `200` para admin y operador, devuelve solo activas por defecto, filtra `active=true|false` y responde `400` con valor inválido.
+  - [CA-2] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_locations.py -k "create_location"` → 11 passed: `POST /api/v1/locations` responde `401` sin sesión, `403` para operador sin crear registros, valida `name` obligatorio y tipos de `area`/`description` (`400`), crea con `201` y responde `409` ante nombre duplicado.
+  - [CA-3] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_locations.py -k "update_location"` → 14 passed: `PATCH /api/v1/locations/<id>` responde `401` sin sesión, `403` para operador, `404` si no existe, `409` si el nombre duplica otra ubicación, `400` con datos inválidos y `200` al editar `name`, `area`, `description` y `active` (baja lógica conservando el registro).
+  - [Verificación] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/test_api_locations.py` → `29 passed in 8.82s` (exit 0).
+  - [Verificación global] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q` → `61 passed in 10.89s` (exit 0).
+  - [Integridad] `git diff --check` → sin errores; cambios solo en `hootsitp/api/locations.py` y `tests/test_api_locations.py` (más este reporte).
+  
+  ## Hallazgos, decisiones y pendientes
+  
+  - El comando literal `pytest -q` falla antes de recolectar pruebas porque el plugin global `pytest-playwright` intenta importar `greenlet` y este entorno no lo tiene (`ModuleNotFoundError`). No se modificó el entorno ni se añadieron dependencias; se ejecutó la suite completa y la del ticket con `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q`, ambas en verde (exit 0).
+  - Decisiones de implementación: `GET /locations` usa `@login_required` y por defecto filtra `active=true`; `POST` y `PATCH` usan `@roles_required("admin")`. Los errores usan `error_response` con códigos uniformes `bad_request`/`not_found`/`conflict` y detalles opcionales de campo. Se rechazan campos desconocidos y tipos inválidos con `400`, y se admite `null` para `area`/`description` en `PATCH`. La unicidad de `name` se valida en consulta y se captura `IntegrityError` como respaldo ante concurrencia.
+  - `docs/arquitectura.md` no se modificó por la regla explícita de no tocar `docs/`; queda pendiente actualizarla en un cambio autorizado si corresponde.
+  - No se hizo commit, push ni cambio de rama.
+- Revisión: pendiente del usuario
+
+### [S001-T7] API REST de categorías base (/api/v1/categories)
+- Agente: codex · 2026-12-29
+- Implementación: hootsitp/api/categories.py, tests/test_api_categories.py
+- Evidencia: `python3 -m pytest -p no:playwright -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S001-T7
+  
+  [CA-1] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_api_categories.py` → 26 passed; incluye 401 sin sesión, acceso de admin/operador, `fields`, filtros `kind`/`active` y sus entradas inválidas.
+  [CA-2] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_api_categories.py` → 26 passed; cubre 401, 403, validación 400, alta 201 y duplicado 409.
+  [CA-3] `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_api_categories.py` → 26 passed; cubre 401, 403, actualización de nombre, baja lógica, 400, 404 y duplicado 409.
+  
+  ## Hallazgos, decisiones y pendientes
+  
+  - `hootsitp/api/__init__.py` registra automáticamente el módulo `categories` cuando existe, por lo que no fue necesario editar el registro de API.
+  - `GET /categories` devuelve categorías activas por defecto, siguiendo el patrón existente de `GET /locations`; `active=false` permite consultar inactivas.
+  - La serialización de `fields` incluye sus propiedades y devuelve `[]` cuando no hay campos.
+  - `pytest -q` literal no arrancó: el plugin global `pytest_playwright` falló al importar `greenlet` (`ModuleNotFoundError`).
+  - Verificación ejecutable: `PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q` → 92 passed en 20.51s. El autoload se desactivó para esquivar el plugin de entorno; no se añadieron dependencias.
+  - No se modificó `docs/` según la instrucción explícita del ticket. No quedan pendientes de implementación dentro del alcance de S001-T7.
 - Revisión: pendiente del usuario
 
 ## 8. Guía de pruebas

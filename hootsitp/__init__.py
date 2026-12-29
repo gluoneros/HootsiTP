@@ -8,7 +8,7 @@ from .extensions import db
 
 
 def create_app(config_override: dict | None = None) -> Flask:
-    app = Flask(__name__)
+    app = Flask(__name__, template_folder="../templates")
     app.config.from_object(TestingConfig if os.environ.get("TESTING", "").lower() in {"1", "true", "yes"} else Config)
     Config.load_environment(app)
     if config_override:
@@ -27,6 +27,12 @@ def create_app(config_override: dict | None = None) -> Flask:
 
     # Importing models registers their tables on the shared metadata before create_all/migrations.
     from . import models  # noqa: F401
+
+    from .api import register_api
+    from .web import web_bp
+
+    register_api(app)
+    app.register_blueprint(web_bp)
 
     @app.get("/health")
     def health():

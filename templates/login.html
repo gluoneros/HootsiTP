@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar sesión</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; }
+      main { width: 100%; max-width: 26rem; margin: 3rem auto; }
+      label, input, button { display: block; width: 100%; }
+      input { margin: .35rem 0 1rem; padding: .65rem; }
+      button { padding: .7rem; }
+      .error { color: #a10; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Iniciar sesión</h1>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="{{ url_for('web.web_auth.login') }}">
+        <label for="email">Correo electrónico</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+      </form>
+    </main>
+  </body>
+</html>

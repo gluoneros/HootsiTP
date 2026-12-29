@@ -2,13 +2,13 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**3/9 tickets · 10/29 SP**
+**7/9 tickets · 21/29 SP**
 
 - S001-G1 `████████` 3/3
-- S001-G2 `░░░░░░░░` 0/4
+- S001-G2 `████████` 4/4
 - S001-G3 `░░░░░░░░` 0/2
 
-**Siguiente acción:** S001-T4 Autenticación con bcrypt, sesiones y RBAC (admin/operador) → 1. Crear `hootsitp/auth/security.py` con `hash_password` y `verify_password` usando `bcrypt` y `current_app.config["BCRYPT_LOG_ROUNDS"]`.
+**Siguiente acción:** S001-T8 API REST de artículos (/api/v1/items) con filtros, paginación y baja lógica → 1. Crear `hootsitp/api/items.py` con `bp = Blueprint("api_items", __name__)` y `serialize_item(item)`.
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -89,10 +89,10 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S001-T4 | Autenticación con bcrypt, sesiones y RBAC (admin/operador) | 3 | S001-T1, S001-T3 | ⬜ |
-| S001-T5 | API REST de usuarios (/api/v1/users) solo para admin | 3 | S001-T4 | ⬜ |
-| S001-T6 | API REST de ubicaciones (/api/v1/locations) con baja lógica | 3 | S001-T4 | ⬜ |
-| S001-T7 | API REST de categorías base (/api/v1/categories) | 2 | S001-T4 | ⬜ |
+| S001-T4 | Autenticación con bcrypt, sesiones y RBAC (admin/operador) | 3 | S001-T1, S001-T3 | ✅ |
+| S001-T5 | API REST de usuarios (/api/v1/users) solo para admin | 3 | S001-T4 | ✅ |
+| S001-T6 | API REST de ubicaciones (/api/v1/locations) con baja lógica | 3 | S001-T4 | ✅ |
+| S001-T7 | API REST de categorías base (/api/v1/categories) | 2 | S001-T4 | ✅ |
 
 ### [S001-T4] Autenticación con bcrypt, sesiones y RBAC (admin/operador)
 - Historia o requisito: RF-001, RF-002, RNF-003, RNF-005
@@ -100,17 +100,17 @@
 - Archivos: crear `hootsitp/auth/__init__.py` · crear `hootsitp/auth/security.py` · crear `hootsitp/auth/decorators.py` · crear `hootsitp/api/__init__.py` · crear `hootsitp/api/auth.py` · crear `hootsitp/web/__init__.py` · crear `hootsitp/web/auth.py` · crear `templates/login.html` · modificar `hootsitp/__init__.py` · crear `tests/test_auth.py`
 - Interfaces: recibe `User` y `error_response` de `S001-T1`; entrega `hash_password(plain: str) -> str`, `verify_password(plain: str, hashed: str) -> bool`, `login_required`, `roles_required(*roles: str)`, `get_current_user() -> User | None` y convención de auto-registro: cada módulo en `hootsitp/api/{users,locations,categories,items,movements}.py` expone `bp: Blueprint` sin prefijo `/api/v1` (el prefijo lo aplica `hootsitp/api/__init__.py`).
 - Criterios de aceptación:
-  - [ ] [CA-1] `POST /api/v1/auth/login` valida `email` y `password` contra `password_hash` (`bcrypt`), rechaza credenciales inválidas o usuarios con `active=False` con `401` uniforme y en caso válido responde `200` con `{id, name, email, role}` sin incluir `password_hash`.
-  - [ ] [CA-2] `POST /api/v1/auth/logout` exige sesión válida (`401` si no), limpia la sesión y responde `200`.
-  - [ ] [CA-3] Rutas web protegidas redirigen a `/login` (`302`) sin sesión; rutas `/api/v1/*` protegidas responden `401` sin sesión y `403` si el rol no coincide con `roles_required`.
-  - [ ] [CA-4] `hootsitp/api/__init__.py` registra `auth` y carga con `importlib.util.find_spec` cualquier módulo existente entre `users`, `locations`, `categories`, `items`, `movements` usando su atributo `bp` bajo el prefijo `/api/v1`.
-  - [ ] [CA-5] `templates/login.html` muestra formulario de `email`/`password`, mensajes de error visibles y no desborda en ancho 360px.
+  - [x] [CA-1] `POST /api/v1/auth/login` valida `email` y `password` contra `password_hash` (`bcrypt`), rechaza credenciales inválidas o usuarios con `active=False` con `401` uniforme y en caso válido responde `200` con `{id, name, email, role}` sin incluir `password_hash`.
+  - [x] [CA-2] `POST /api/v1/auth/logout` exige sesión válida (`401` si no), limpia la sesión y responde `200`.
+  - [x] [CA-3] Rutas web protegidas redirigen a `/login` (`302`) sin sesión; rutas `/api/v1/*` protegidas responden `401` sin sesión y `403` si el rol no coincide con `roles_required`.
+  - [x] [CA-4] `hootsitp/api/__init__.py` registra `auth` y carga con `importlib.util.find_spec` cualquier módulo existente entre `users`, `locations`, `categories`, `items`, `movements` usando su atributo `bp` bajo el prefijo `/api/v1`.
+  - [x] [CA-5] `templates/login.html` muestra formulario de `email`/`password`, mensajes de error visibles y no desborda en ancho 360px.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/auth/security.py` con `hash_password` y `verify_password` usando `bcrypt` y `current_app.config["BCRYPT_LOG_ROUNDS"]`.
-  - [ ] 2. Crear `hootsitp/auth/decorators.py` con `get_current_user()`, `login_required` (distingue `/api/` → `401` JSON vs web → redirect `/login`) y `roles_required(*roles)`.
-  - [ ] 3. Crear `hootsitp/api/auth.py` (`POST /auth/login`, `POST /auth/logout`), `hootsitp/api/__init__.py` (registro bajo `/api/v1` con carga dinámica de `users`, `locations`, `categories`, `items`, `movements` según `DEC-03`), `hootsitp/web/auth.py` (`GET/POST /login`, `POST /logout`) y `templates/login.html`.
-  - [ ] 4. Registrar los blueprints `api` y `web` en `hootsitp/__init__.py` y crear `tests/test_auth.py` cubriendo CA-1 a CA-5 (incluyendo verificar que `password_hash` empieza con `$2` y nunca aparece en respuestas).
-  - [ ] 5. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
+  - [x] 1. Crear `hootsitp/auth/security.py` con `hash_password` y `verify_password` usando `bcrypt` y `current_app.config["BCRYPT_LOG_ROUNDS"]`.
+  - [x] 2. Crear `hootsitp/auth/decorators.py` con `get_current_user()`, `login_required` (distingue `/api/` → `401` JSON vs web → redirect `/login`) y `roles_required(*roles)`.
+  - [x] 3. Crear `hootsitp/api/auth.py` (`POST /auth/login`, `POST /auth/logout`), `hootsitp/api/__init__.py` (registro bajo `/api/v1` con carga dinámica de `users`, `locations`, `categories`, `items`, `movements` según `DEC-03`), `hootsitp/web/auth.py` (`GET/POST /login`, `POST /logout`) y `templates/login.html`.
+  - [x] 4. Registrar los blueprints `api` y `web` en `hootsitp/__init__.py` y crear `tests/test_auth.py` cubriendo CA-1 a CA-5 (incluyendo verificar que `password_hash` empieza con `$2` y nunca aparece en respuestas).
+  - [x] 5. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_auth.py` y previos en verde (exit 0).
 
 ### [S001-T5] API REST de usuarios (/api/v1/users) solo para admin
@@ -119,15 +119,15 @@
 - Archivos: crear `hootsitp/api/users.py` · crear `tests/test_api_users.py`
 - Interfaces: recibe `User`, `db`, `error_response` (`S001-T1`) y `hash_password`, `roles_required` (`S001-T4`); entrega `bp: Blueprint` registrado automáticamente en `/api/v1`.
 - Criterios de aceptación:
-  - [ ] [CA-1] Sin sesión devuelve `401`; con rol `operador` los 3 endpoints devuelven `403` y no crean ni modifican registros.
-  - [ ] [CA-2] `POST /api/v1/users` valida `name`, `email`, `password` (no vacía, mínimo 8 chars) y `role` (`admin` o `operador`), guarda hash `bcrypt`, devuelve `201` sin `password_hash` y responde `409` si el `email` ya existe.
-  - [ ] [CA-3] `GET /api/v1/users` devuelve `200` con la lista de usuarios (sin `password_hash`).
-  - [ ] [CA-4] `PATCH /api/v1/users/<id>` actualiza `name`, `role` (validado) y `active` (baja lógica), responde `404` si no existe y `400` con datos inválidos.
+  - [x] [CA-1] Sin sesión devuelve `401`; con rol `operador` los 3 endpoints devuelven `403` y no crean ni modifican registros.
+  - [x] [CA-2] `POST /api/v1/users` valida `name`, `email`, `password` (no vacía, mínimo 8 chars) y `role` (`admin` o `operador`), guarda hash `bcrypt`, devuelve `201` sin `password_hash` y responde `409` si el `email` ya existe.
+  - [x] [CA-3] `GET /api/v1/users` devuelve `200` con la lista de usuarios (sin `password_hash`).
+  - [x] [CA-4] `PATCH /api/v1/users/<id>` actualiza `name`, `role` (validado) y `active` (baja lógica), responde `404` si no existe y `400` con datos inválidos.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/api/users.py` con `bp = Blueprint("api_users", __name__)` y serializador explícito que excluya `password_hash`.
-  - [ ] 2. Implementar `GET /users`, `POST /users` y `PATCH /users/<int:user_id>` protegidos con `@roles_required("admin")`.
-  - [ ] 3. Crear `tests/test_api_users.py` cubriendo CA-1 a CA-4 (incluyendo `401`, `403`, `409` por email duplicado, `400` por rol inválido y ausencia de `password_hash`).
-  - [ ] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
+  - [x] 1. Crear `hootsitp/api/users.py` con `bp = Blueprint("api_users", __name__)` y serializador explícito que excluya `password_hash`.
+  - [x] 2. Implementar `GET /users`, `POST /users` y `PATCH /users/<int:user_id>` protegidos con `@roles_required("admin")`.
+  - [x] 3. Crear `tests/test_api_users.py` cubriendo CA-1 a CA-4 (incluyendo `401`, `403`, `409` por email duplicado, `400` por rol inválido y ausencia de `password_hash`).
+  - [x] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_api_users.py` y previos en verde (exit 0).
 
 ### [S001-T6] API REST de ubicaciones (/api/v1/locations) con baja lógica
@@ -136,14 +136,14 @@
 - Archivos: crear `hootsitp/api/locations.py` · crear `tests/test_api_locations.py`
 - Interfaces: recibe `Location`, `db`, `error_response` (`S001-T1`) y `login_required`, `roles_required` (`S001-T4`); entrega `bp: Blueprint` registrado automáticamente en `/api/v1`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `GET /api/v1/locations` permite `admin` y `operador` (`401` sin sesión) y acepta filtro opcional `active=true|false` (por defecto devuelve solo activas o todas según query; documentado: si no se pasa `active`, devuelve solo activas).
-  - [ ] [CA-2] `POST /api/v1/locations` exige `admin` (`403` para `operador`), valida `name` obligatorio, acepta `area` y `description`, devuelve `201` y responde `409` si `name` ya existe.
-  - [ ] [CA-3] `PATCH /api/v1/locations/<id>` exige `admin`, permite editar `name`, `area`, `description` y `active` (baja lógica), y responde `404` si no existe o `409` si el nuevo `name` duplica otra ubicación.
+  - [x] [CA-1] `GET /api/v1/locations` permite `admin` y `operador` (`401` sin sesión) y acepta filtro opcional `active=true|false` (por defecto devuelve solo activas o todas según query; documentado: si no se pasa `active`, devuelve solo activas).
+  - [x] [CA-2] `POST /api/v1/locations` exige `admin` (`403` para `operador`), valida `name` obligatorio, acepta `area` y `description`, devuelve `201` y responde `409` si `name` ya existe.
+  - [x] [CA-3] `PATCH /api/v1/locations/<id>` exige `admin`, permite editar `name`, `area`, `description` y `active` (baja lógica), y responde `404` si no existe o `409` si el nuevo `name` duplica otra ubicación.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/api/locations.py` con `bp = Blueprint("api_locations", __name__)`, serializador y validación de parámetros.
-  - [ ] 2. Implementar `GET /locations`, `POST /locations` y `PATCH /locations/<int:location_id>`.
-  - [ ] 3. Crear `tests/test_api_locations.py` cubriendo CA-1 a CA-3 (`401`, `403`, `400`, `404`, `409` y filtro `active`).
-  - [ ] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
+  - [x] 1. Crear `hootsitp/api/locations.py` con `bp = Blueprint("api_locations", __name__)`, serializador y validación de parámetros.
+  - [x] 2. Implementar `GET /locations`, `POST /locations` y `PATCH /locations/<int:location_id>`.
+  - [x] 3. Crear `tests/test_api_locations.py` cubriendo CA-1 a CA-3 (`401`, `403`, `400`, `404`, `409` y filtro `active`).
+  - [x] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_api_locations.py` y previos en verde (exit 0).
 
 ### [S001-T7] API REST de categorías base (/api/v1/categories)
@@ -152,14 +152,14 @@
 - Archivos: crear `hootsitp/api/categories.py` · crear `tests/test_api_categories.py`
 - Interfaces: recibe `Category`, `CategoryField`, `db`, `error_response` (`S001-T1`) y `login_required`, `roles_required` (`S001-T4`); entrega `bp: Blueprint` registrado automáticamente en `/api/v1`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `GET /api/v1/categories` permite `admin` y `operador` (`401` sin sesión), filtra por `kind` (`mercancia`/`enser`) y `active` (`true`/`false`), e incluye la lista `fields` de la categoría (vacía en Sprint 001 si no hay campos).
-  - [ ] [CA-2] `POST /api/v1/categories` exige `admin` (`403` para `operador`), valida `name` no vacío y `kind` en `{"mercancia", "enser"}` (`400` en otro caso), devuelve `201` y responde `409` ante nombre duplicado.
-  - [ ] [CA-3] `PATCH /api/v1/categories/<id>` exige `admin`, permite editar `name` y `active` (baja lógica), responde `404` si no existe y `409` ante nombre duplicado.
+  - [x] [CA-1] `GET /api/v1/categories` permite `admin` y `operador` (`401` sin sesión), filtra por `kind` (`mercancia`/`enser`) y `active` (`true`/`false`), e incluye la lista `fields` de la categoría (vacía en Sprint 001 si no hay campos).
+  - [x] [CA-2] `POST /api/v1/categories` exige `admin` (`403` para `operador`), valida `name` no vacío y `kind` en `{"mercancia", "enser"}` (`400` en otro caso), devuelve `201` y responde `409` ante nombre duplicado.
+  - [x] [CA-3] `PATCH /api/v1/categories/<id>` exige `admin`, permite editar `name` y `active` (baja lógica), responde `404` si no existe y `409` ante nombre duplicado.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/api/categories.py` con `bp = Blueprint("api_categories", __name__)` y serializador incluyendo `fields`.
-  - [ ] 2. Implementar `GET /categories`, `POST /categories` y `PATCH /categories/<int:category_id>`.
-  - [ ] 3. Crear `tests/test_api_categories.py` cubriendo CA-1 a CA-3 (`401`, `403`, `400`, `404`, `409` y filtros `kind`/`active`).
-  - [ ] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
+  - [x] 1. Crear `hootsitp/api/categories.py` con `bp = Blueprint("api_categories", __name__)` y serializador incluyendo `fields`.
+  - [x] 2. Implementar `GET /categories`, `POST /categories` y `PATCH /categories/<int:category_id>`.
+  - [x] 3. Crear `tests/test_api_categories.py` cubriendo CA-1 a CA-3 (`401`, `403`, `400`, `404`, `409` y filtros `kind`/`active`).
+  - [x] 4. Ejecutar `pytest -q` y registrar la evidencia en `.ticket-reporte.md`.
 - Verificación: `pytest -q` → todos los tests de `tests/test_api_categories.py` y previos en verde (exit 0).
 
 ---
