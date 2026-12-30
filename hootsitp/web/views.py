@@ -31,21 +31,3 @@ def dashboard():
     context["pages"] = pages
     context["filters"] = filters
     return render_template("dashboard.html", **context)
-
-
-@bp.get("/admin/categories")
-@login_required
-def admin_categories():
-    return "Pendiente: S002-T10"
-
-
-@bp.get("/admin/locations")
-@login_required
-def admin_locations():
-    return "Pendiente: S002-T11"
-
-
-@bp.get("/admin/users")
-@login_required
-def admin_users():
-    return "Pendiente: S002-T11"

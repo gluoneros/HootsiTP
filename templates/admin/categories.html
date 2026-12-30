@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Categorías · Administración · HootsiTP{% endblock %}
+{% block content %}
+<h1>Administrar categorías</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<section aria-labelledby="new-category-heading">
+  <h2 id="new-category-heading">Nueva categoría</h2>
+  <form method="post" action="{{ url_for('web.web_admin_categories.category_create') }}" class="card">
+    <label>Nombre<input name="name" maxlength="120" required value="{{ submitted.get('name', '') if not submitted.get('category_id') else '' }}"></label>
+    <label>Tipo<select name="kind" required><option value="">Selecciona</option><option value="mercancia" {% if submitted.get('kind') == 'mercancia' %}selected{% endif %}>Mercancía</option><option value="enser" {% if submitted.get('kind') == 'enser' %}selected{% endif %}>Enser</option></select></label>
+    <button type="submit">Crear categoría</button>
+  </form>
+</section>
+
+<section aria-labelledby="categories-heading">
+  <h2 id="categories-heading">Categorías existentes</h2>
+  {% for category in categories %}
+    <article class="card">
+      <h3>{{ category.name }} — {{ 'Mercancía' if category.kind == 'mercancia' else 'Enser' }}{% if not category.active %} (inactiva){% endif %}</h3>
+      {% set cat_form = submitted.get('category_id') == category.id|string %}
+      <form method="post" action="{{ url_for('web.web_admin_categories.category_update', category_id=category.id) }}">
+        <label>Nombre<input name="name" maxlength="120" required value="{{ submitted.get('name') if cat_form else category.name }}"></label>
+        <label>Activa<select name="active"><option value="true" {% if (submitted.get('active') if cat_form else category.active|string|lower) == 'true' %}selected{% endif %}>Sí</option><option value="false" {% if (submitted.get('active') if cat_form else category.active|string|lower) == 'false' %}selected{% endif %}>No</option></select></label>
+        <button type="submit">Guardar categoría</button>
+      </form>
+
+      <h4>Campos dinámicos</h4>
+      {% if category.fields %}
+        <div class="table-wrap"><table><thead><tr><th>Clave</th><th>Etiqueta</th><th>Tipo</th><th>Requerido</th><th>Opciones</th><th>Activo</th></tr></thead><tbody>
+        {% for field in category.fields|sort(attribute='id') %}
+          <tr><td>{{ field.key }}</td><td>{{ field.label }}</td><td>{{ field.type }}</td><td>{{ 'Sí' if field.required else 'No' }}</td><td>{{ (field.options or [])|join(', ') }}</td><td>{{ 'Sí' if field.active else 'No' }}</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+      {% endif %}
+      {% for field in category.fields|sort(attribute='id') %}
+        {% set field_form = submitted.get('category_id') == category.id|string and submitted.get('field_id') == field.id|string %}
+        {% set data = field_data[field.id] %}
+        <form method="post" class="card" action="{{ url_for('web.web_admin_categories.field_update', category_id=category.id, field_id=field.id) }}">
+          <h5>{{ field.key }} ({{ field.type }})</h5>
+          <label>Etiqueta<input name="label" maxlength="120" required value="{{ submitted.get('label') if field_form else data.label }}"></label>
+          <label>Requerido<select name="required"><option value="true" {% if (submitted.get('required') if field_form else data.required|string|lower) == 'true' %}selected{% endif %}>Sí</option><option value="false" {% if (submitted.get('required') if field_form else data.required|string|lower) == 'false' %}selected{% endif %}>No</option></select></label>
+          {% if field.type == 'select' %}<label>Opciones (una por línea)<textarea name="options" rows="4">{{ submitted.get('options') if field_form else (data.options or [])|join('\n') }}</textarea></label>{% endif %}
+          <label>Activo<select name="active"><option value="true" {% if (submitted.get('active') if field_form else data.active|string|lower) == 'true' %}selected{% endif %}>Sí</option><option value="false" {% if (submitted.get('active') if field_form else data.active|string|lower) == 'false' %}selected{% endif %}>No</option></select></label>
+          <button type="submit">Guardar campo</button>
+        </form>
+      {% endfor %}
+
+      <h5>Agregar campo</h5>
+      {% set new_field_form = submitted.get('category_id') == category.id|string and not submitted.get('field_id') %}
+      <form method="post" class="card" action="{{ url_for('web.web_admin_categories.field_create', category_id=category.id) }}">
+        <label>Clave<input name="key" maxlength="80" required value="{{ submitted.get('key', '') if new_field_form else '' }}"></label>
+        <label>Etiqueta<input name="label" maxlength="120" required value="{{ submitted.get('label', '') if new_field_form else '' }}"></label>
+        <label>Tipo<select name="type" required><option value="">Selecciona</option>{% for type in ['text', 'number', 'date', 'boolean', 'select'] %}<option value="{{ type }}" {% if new_field_form and submitted.get('type') == type %}selected{% endif %}>{{ type }}</option>{% endfor %}</select></label>
+        <label>Requerido<select name="required"><option value="false" {% if not new_field_form or submitted.get('required') == 'false' %}selected{% endif %}>No</option><option value="true" {% if new_field_form and submitted.get('required') == 'true' %}selected{% endif %}>Sí</option></select></label>
+        <label>Opciones (para tipo select, una por línea)<textarea name="options" rows="4">{{ submitted.get('options', '') if new_field_form else '' }}</textarea></label>
+        <button type="submit">Agregar campo</button>
+      </form>
+    </article>
+  {% else %}<p>No hay categorías todavía.</p>{% endfor %}
+</section>
+{% endblock %}

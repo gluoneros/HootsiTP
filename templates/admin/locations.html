@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Ubicaciones · Administración · HootsiTP{% endblock %}
+{% block content %}
+<h1>Administrar ubicaciones</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<section aria-labelledby="new-location-heading">
+  <h2 id="new-location-heading">Nueva ubicación</h2>
+  {% set new_form = not submitted.get('location_id') %}
+  <form method="post" action="{{ url_for('web.web_admin_locations.location_create') }}" class="card">
+    <label>Nombre<input name="name" maxlength="120" required value="{{ submitted.get('name', '') if new_form else '' }}"></label>
+    <label>Área<input name="area" maxlength="120" value="{{ submitted.get('area', '') if new_form else '' }}"></label>
+    <label>Descripción<textarea name="description" rows="3">{{ submitted.get('description', '') if new_form else '' }}</textarea></label>
+    <button type="submit">Crear ubicación</button>
+  </form>
+</section>
+
+<section aria-labelledby="locations-heading">
+  <h2 id="locations-heading">Ubicaciones existentes</h2>
+  {% for location in locations %}
+    <article class="card">
+      <h3>{{ location.name }}{% if location.area %} — {{ location.area }}{% endif %}{% if not location.active %} (inactiva){% endif %}</h3>
+      {% if location.description %}<p>{{ location.description }}</p>{% endif %}
+      {% set loc_form = submitted.get('location_id') == location.id|string %}
+      <form method="post" action="{{ url_for('web.web_admin_locations.location_update', location_id=location.id) }}">
+        <label>Nombre<input name="name" maxlength="120" required value="{{ submitted.get('name') if loc_form else location.name }}"></label>
+        <label>Área<input name="area" maxlength="120" value="{{ submitted.get('area') if loc_form else (location.area or '') }}"></label>
+        <label>Descripción<textarea name="description" rows="3">{{ submitted.get('description') if loc_form else (location.description or '') }}</textarea></label>
+        <label>Activa<select name="active"><option value="true" {% if (submitted.get('active') if loc_form else location.active|string|lower) == 'true' %}selected{% endif %}>Sí</option><option value="false" {% if (submitted.get('active') if loc_form else location.active|string|lower) == 'false' %}selected{% endif %}>No</option></select></label>
+        <button type="submit">Guardar ubicación</button>
+      </form>
+    </article>
+  {% else %}<p>No hay ubicaciones todavía.</p>{% endfor %}
+</section>
+{% endblock %}

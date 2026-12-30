@@ -31,3 +31,11 @@
 | posibles secretos actuales | OK | - |
 | posibles secretos en el historial | OK | - |
 | requirements.txt | OK | sin avisos conocidos |
+
+## 2026-12-30 00:21 · commit 6940dd8
+| Control | Estado | Detalle (sin valores) |
+|--|--|--|
+| archivos sensibles versionados | OK | - |
+| posibles secretos actuales | HALLAZGOS | templates/login.html:26, tests/test_api_category_fields.py:19, tests/test_enser_lifecycle.py:12, tests/test_enser_lifecycle.py:35, tests/test_migrations_bootstrap.py:118, tests/test_migrations_bootstrap.py:125, tests/test_web_dashboard.py:17, tests/test_web_dashboard.py:39, tests/test_web_items.py:8, tests/test_web_movements.py:11 |
+| posibles secretos en el historial | HALLAZGOS | 04cb52f templates/admin/users.html, 04cb52f tests/test_web_admin_locations_users.py, 200e8e9 tests/test_web_admin_categories.py, 37ac1f6 tests/test_api_category_fields.py, 37ac1f6 tests/test_enser_lifecycle.py, 6940dd8 tests/test_web_dashboard.py, 6940dd8 tests/test_web_items.py, 6940dd8 tests/test_web_movements.py, e147ac0 scripts/load_test_items.py, fff7efa tests/test_migrations_bootstrap.py |
+| requirements.txt | NO EJECUTADO | falta permiso de red (--red) |

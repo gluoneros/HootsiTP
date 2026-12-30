@@ -14,7 +14,9 @@
           <a href="{{ url_for('web.web_views.dashboard') }}">Dashboard</a>
           <a href="{{ url_for('web.web_items.items_list') }}">Art&iacute;culos</a>
           {% if current_user and current_user.role == 'admin' %}
-            <a href="{{ url_for('web.web_views.admin_categories') }}">Admin</a>
+            <a href="{{ url_for('web.web_admin_categories.categories_list') }}">Categorías</a>
+            <a href="{{ url_for('web.web_admin_locations.locations_list') }}">Ubicaciones</a>
+            <a href="{{ url_for('web.web_admin_users.users_list') }}">Usuarios</a>
           {% endif %}
         </nav>
         {% if current_user %}

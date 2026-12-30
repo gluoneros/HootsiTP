@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Usuarios · Administración · HootsiTP{% endblock %}
+{% block content %}
+<h1>Administrar usuarios</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<section aria-labelledby="new-user-heading">
+  <h2 id="new-user-heading">Nuevo usuario</h2>
+  {% set new_form = not submitted.get('user_id') %}
+  <form method="post" action="{{ url_for('web.web_admin_users.user_create') }}" class="card">
+    <label>Nombre<input name="name" maxlength="120" required value="{{ submitted.get('name', '') if new_form else '' }}"></label>
+    <label>Correo<input type="email" name="email" maxlength="255" required value="{{ submitted.get('email', '') if new_form else '' }}"></label>
+    <label>Contraseña<input type="password" name="password" minlength="8" required value=""></label>
+    <label>Rol<select name="role" required><option value="">Selecciona</option><option value="admin" {% if new_form and submitted.get('role') == 'admin' %}selected{% endif %}>Admin</option><option value="operador" {% if new_form and submitted.get('role') == 'operador' %}selected{% endif %}>Operador</option></select></label>
+    <button type="submit">Crear usuario</button>
+  </form>
+</section>
+
+<section aria-labelledby="users-heading">
+  <h2 id="users-heading">Usuarios existentes</h2>
+  {% for user in users %}
+    <article class="card">
+      <h3>{{ user.name }} ({{ user.role }}){% if not user.active %} (inactivo){% endif %}</h3>
+      <p>{{ user.email }}</p>
+      {% set user_form = submitted.get('user_id') == user.id|string %}
+      <form method="post" action="{{ url_for('web.web_admin_users.user_update', user_id=user.id) }}">
+        <label>Nombre<input name="name" maxlength="120" required value="{{ submitted.get('name') if user_form else user.name }}"></label>
+        <label>Rol<select name="role" required><option value="admin" {% if (submitted.get('role') if user_form else user.role) == 'admin' %}selected{% endif %}>Admin</option><option value="operador" {% if (submitted.get('role') if user_form else user.role) == 'operador' %}selected{% endif %}>Operador</option></select></label>
+        <label>Activo<select name="active"><option value="true" {% if (submitted.get('active') if user_form else user.active|string|lower) == 'true' %}selected{% endif %}>Sí</option><option value="false" {% if (submitted.get('active') if user_form else user.active|string|lower) == 'false' %}selected{% endif %}>No</option></select></label>
+        <button type="submit">Guardar usuario</button>
+      </form>
+    </article>
+  {% else %}<p>No hay usuarios todavía.</p>{% endfor %}
+</section>
+{% endblock %}

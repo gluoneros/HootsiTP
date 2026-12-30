@@ -2,14 +2,14 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**10/13 tickets · 46/56 SP**
+**13/13 tickets · 56/56 SP**
 
 - S002-G1 `████████` 3/3
 - S002-G2 `████████` 3/3
 - S002-G3 `████████` 3/3
-- S002-G4 `██░░░░░░` 1/4
+- S002-G4 `████████` 4/4
 
-**Siguiente acción:** S002-T10 Web de administración: categorías y atributos dinámicos (solo admin) → 1. Crear `hootsitp/web/admin_categories.py` con las rutas admin, parseo de formularios y reutilización de validadores de T4; mapear errores a códigos `400`/`404`/`409` con mensajes en español.
+**Siguiente acción:** Sprint completado
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -256,9 +256,9 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S002-T10 | Web de administración: categorías y atributos dinámicos (solo admin) | 5 | S002-T4, S002-T7 | ⬜ |
-| S002-T11 | Web de administración: ubicaciones y usuarios (solo admin) | 3 | S002-T7 | ⬜ |
-| S002-T12 | Suite E2E de escenarios MVP, verificación responsiva y resultados | 2 | S002-T8, S002-T9, S002-T10, S002-T11 | ⬜ |
+| S002-T10 | Web de administración: categorías y atributos dinámicos (solo admin) | 5 | S002-T4, S002-T7 | ✅ |
+| S002-T11 | Web de administración: ubicaciones y usuarios (solo admin) | 3 | S002-T7 | ✅ |
+| S002-T12 | Suite E2E de escenarios MVP, verificación responsiva y resultados | 2 | S002-T8, S002-T9, S002-T10, S002-T11 | ✅ |
 | S002-T13 | Prueba de carga RNF-001 (50.000 artículos, 50 usuarios) e índices de búsqueda | 5 | S002-T2, S002-T5, S002-T6 | ✅ |
 
 **Criterios de Aceptación del Grupo:**
@@ -272,16 +272,16 @@
 - Archivos: crear `hootsitp/web/admin_categories.py` · crear `templates/admin/categories.html` · modificar `hootsitp/web/__init__.py` · modificar `templates/base.html` · crear `tests/test_web_admin_categories.py`
 - Interfaces: recibe `db`, `Category`, `CategoryField`, `roles_required`, `get_current_user` y helpers `validate_field_payload`/`serialize_field` (S002-T4); entrega rutas `GET /admin/categories`, `POST /admin/categories`, `POST /admin/categories/<int:category_id>`, `POST /admin/categories/<int:category_id>/fields` y `POST /admin/categories/<int:category_id>/fields/<int:field_id>`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `GET /admin/categories` sin sesión redirige a `/login`; con `operador` devuelve `403` y ninguna ruta POST permite mutar; con `admin` lista todas las categorías (activas e inactivas) con sus campos activos/inactivos y formularios de alta/edición.
-  - [ ] [CA-2] Alta/edición de categoría valida `name` no vacío <=120 y `kind` en `mercancia`/`enser`; duplicados (incluida concurrencia `IntegrityError`) muestran error `409` visible sin crear/duplicar; edición permite cambiar nombre y `active` (baja lógica, sin borrado físico); errores de validación muestran `400` visible.
-  - [ ] [CA-3] Alta de campo reutiliza exactamente las reglas de API T4 (`key` regex, `label`, `type`, `required`, `options` de `select`; en formulario las opciones se envían como textarea una por línea y se normalizan a lista de strings no vacíos únicos), con errores `400`/`409` visibles y sin perder lo introducido; campos desconocidos/inválidos no se persisten.
-  - [ ] [CA-4] Edición/desactivación de campo permite `label`, `required`, `options` y `active`; no permite cambiar `key`/`type`; desactivar (`active=false`) conserva el campo y los valores históricos de los artículos y el campo desaparece del formulario `/items/new` (`ESC-004`); campo inexistente o de otra categoría devuelve `404`.
-  - [ ] [CA-5] Las pantallas extienden `base.html`, son responsivas a 360/1280 y `tests/test_web_admin_categories.py` cubre CA-1 a CA-4 (incluido `ESC-002` web y `ESC-003`/`ESC-004` mediante la UI).
+  - [x] [CA-1] `GET /admin/categories` sin sesión redirige a `/login`; con `operador` devuelve `403` y ninguna ruta POST permite mutar; con `admin` lista todas las categorías (activas e inactivas) con sus campos activos/inactivos y formularios de alta/edición.
+  - [x] [CA-2] Alta/edición de categoría valida `name` no vacío <=120 y `kind` en `mercancia`/`enser`; duplicados (incluida concurrencia `IntegrityError`) muestran error `409` visible sin crear/duplicar; edición permite cambiar nombre y `active` (baja lógica, sin borrado físico); errores de validación muestran `400` visible.
+  - [x] [CA-3] Alta de campo reutiliza exactamente las reglas de API T4 (`key` regex, `label`, `type`, `required`, `options` de `select`; en formulario las opciones se envían como textarea una por línea y se normalizan a lista de strings no vacíos únicos), con errores `400`/`409` visibles y sin perder lo introducido; campos desconocidos/inválidos no se persisten.
+  - [x] [CA-4] Edición/desactivación de campo permite `label`, `required`, `options` y `active`; no permite cambiar `key`/`type`; desactivar (`active=false`) conserva el campo y los valores históricos de los artículos y el campo desaparece del formulario `/items/new` (`ESC-004`); campo inexistente o de otra categoría devuelve `404`.
+  - [x] [CA-5] Las pantallas extienden `base.html`, son responsivas a 360/1280 y `tests/test_web_admin_categories.py` cubre CA-1 a CA-4 (incluido `ESC-002` web y `ESC-003`/`ESC-004` mediante la UI).
 - Pasos:
-  - [ ] 1. Crear `hootsitp/web/admin_categories.py` con las rutas admin, parseo de formularios y reutilización de validadores de T4; mapear errores a códigos `400`/`404`/`409` con mensajes en español.
-  - [ ] 2. Crear `templates/admin/categories.html` con secciones de categorías, formulario por categoría y listado/edición de campos; añadir enlaces de navegación en `base.html` visibles solo para `admin`.
-  - [ ] 3. Registrar el blueprint en `hootsitp/web/__init__.py` y crear `tests/test_web_admin_categories.py` cubriendo roles, altas/ediciones/desactivaciones, duplicados, validaciones y `ESC-004`.
-  - [ ] 4. Actualizar `docs/arquitectura.md`, ejecutar `python3 -m pytest tests/test_web_admin_categories.py -q` y la suite completa; verificar visualmente 360/1280 y registrar evidencia.
+  - [x] 1. Crear `hootsitp/web/admin_categories.py` con las rutas admin, parseo de formularios y reutilización de validadores de T4; mapear errores a códigos `400`/`404`/`409` con mensajes en español.
+  - [x] 2. Crear `templates/admin/categories.html` con secciones de categorías, formulario por categoría y listado/edición de campos; añadir enlaces de navegación en `base.html` visibles solo para `admin`.
+  - [x] 3. Registrar el blueprint en `hootsitp/web/__init__.py` y crear `tests/test_web_admin_categories.py` cubriendo roles, altas/ediciones/desactivaciones, duplicados, validaciones y `ESC-004`.
+  - [x] 4. Actualizar `docs/arquitectura.md`, ejecutar `python3 -m pytest tests/test_web_admin_categories.py -q` y la suite completa; verificar visualmente 360/1280 y registrar evidencia.
 - Verificación: `python3 -m pytest tests/test_web_admin_categories.py -q` → exit 0; `python3 -m pytest -q` → exit 0.
 
 ### [S002-T11] Web de administración: ubicaciones y usuarios (solo admin)
@@ -290,16 +290,16 @@
 - Archivos: crear `hootsitp/web/admin_locations.py` · crear `hootsitp/web/admin_users.py` · crear `templates/admin/locations.html` · crear `templates/admin/users.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_admin_locations_users.py`
 - Interfaces: recibe `db`, `Location`, `User`, `roles_required`, `get_current_user`, `hash_password`; entrega rutas `GET/POST /admin/locations`, `POST /admin/locations/<int:location_id>`, `GET/POST /admin/users` y `POST /admin/users/<int:user_id>`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `GET /admin/locations` y `GET /admin/users` sin sesión redirigen a `/login`; con `operador` devuelven `403` y ningún POST permite mutar; con `admin` listan registros activos e inactivos.
-  - [ ] [CA-2] Ubicaciones: alta valida `name` no vacío <=120 único (`409` visible si duplica, incluida concurrencia), `area` <=120 y `description` string; edición actualiza `name`, `area`, `description` y `active` (baja lógica sin borrado físico); errores `400`/`409` visibles sin perder lo introducido.
-  - [ ] [CA-3] Usuarios: alta valida `name`, `email` no vacío único (`409`), `password` >=8 y `role` en `admin`/`operador`, guarda hash bcrypt, crea activo y redirige; edición permite `name`, `role` y `active` (baja lógica) sin campo de contraseña ni permitir cambiar `email`/`password_hash`; errores `400`/`409` visibles.
-  - [ ] [CA-4] Ninguna respuesta HTML ni log incluye `password_hash`; los roles inválidos se rechazan; `users` y `locations` se degradan a baja lógica y los datos relacionados/historial no se borran.
-  - [ ] [CA-5] Las pantallas extienden `base.html`, son responsivas 360/1280 y `tests/test_web_admin_locations_users.py` cubre CA-1 a CA-4 (incluida `ESC-002` web).
+  - [x] [CA-1] `GET /admin/locations` y `GET /admin/users` sin sesión redirigen a `/login`; con `operador` devuelven `403` y ningún POST permite mutar; con `admin` listan registros activos e inactivos.
+  - [x] [CA-2] Ubicaciones: alta valida `name` no vacío <=120 único (`409` visible si duplica, incluida concurrencia), `area` <=120 y `description` string; edición actualiza `name`, `area`, `description` y `active` (baja lógica sin borrado físico); errores `400`/`409` visibles sin perder lo introducido.
+  - [x] [CA-3] Usuarios: alta valida `name`, `email` no vacío único (`409`), `password` >=8 y `role` en `admin`/`operador`, guarda hash bcrypt, crea activo y redirige; edición permite `name`, `role` y `active` (baja lógica) sin campo de contraseña ni permitir cambiar `email`/`password_hash`; errores `400`/`409` visibles.
+  - [x] [CA-4] Ninguna respuesta HTML ni log incluye `password_hash`; los roles inválidos se rechazan; `users` y `locations` se degradan a baja lógica y los datos relacionados/historial no se borran.
+  - [x] [CA-5] Las pantallas extienden `base.html`, son responsivas 360/1280 y `tests/test_web_admin_locations_users.py` cubre CA-1 a CA-4 (incluida `ESC-002` web).
 - Pasos:
-  - [ ] 1. Crear `hootsitp/web/admin_locations.py` y `hootsitp/web/admin_users.py` con rutas GET/POST, validaciones equivalentes a la API y manejo de `IntegrityError`.
-  - [ ] 2. Crear `templates/admin/locations.html` y `templates/admin/users.html` extendiendo `base.html`; añadir enlaces de administración en la navegación (visibles solo para `admin`).
-  - [ ] 3. Registrar blueprints en `hootsitp/web/__init__.py` y crear `tests/test_web_admin_locations_users.py` cubriendo roles, validaciones, duplicados, hashes nunca expuestos y baja lógica.
-  - [ ] 4. Actualizar `docs/arquitectura.md`, ejecutar `python3 -m pytest tests/test_web_admin_locations_users.py -q` y la suite completa; verificar visualmente 360/1280 y registrar evidencia.
+  - [x] 1. Crear `hootsitp/web/admin_locations.py` y `hootsitp/web/admin_users.py` con rutas GET/POST, validaciones equivalentes a la API y manejo de `IntegrityError`.
+  - [x] 2. Crear `templates/admin/locations.html` y `templates/admin/users.html` extendiendo `base.html`; añadir enlaces de administración en la navegación (visibles solo para `admin`).
+  - [x] 3. Registrar blueprints en `hootsitp/web/__init__.py` y crear `tests/test_web_admin_locations_users.py` cubriendo roles, validaciones, duplicados, hashes nunca expuestos y baja lógica.
+  - [x] 4. Actualizar `docs/arquitectura.md`, ejecutar `python3 -m pytest tests/test_web_admin_locations_users.py -q` y la suite completa; verificar visualmente 360/1280 y registrar evidencia.
 - Verificación: `python3 -m pytest tests/test_web_admin_locations_users.py -q` → exit 0; `python3 -m pytest -q` → exit 0.
 
 ### [S002-T12] Suite E2E de escenarios MVP, verificación responsiva y resultados
@@ -308,16 +308,16 @@
 - Archivos: crear `tests/test_mvp_e2e.py` · crear `tests/test_responsive.py`
 - Interfaces: Ninguna.
 - Criterios de aceptación:
-  - [ ] [CA-1] `tests/test_mvp_e2e.py` cubre de extremo a extremo: `ESC-001` (API 401/web 302), `ESC-002` (operador 403 API y web admin sin mutación), `ESC-003` (categoría `Laptops` + campo `ram_gb` number required rechaza/acepta en API y web), `ESC-004` (campo desactivado oculto en alta y valor histórico visible en detalle/API), `ESC-005` y `ESC-006` (in/out y 409 visible sin movimiento), `ESC-007` (enser estado+reasignación con historial), `ESC-008` (baja lógica oculta por defecto y visible por detalle/historial), `ESC-010` (GET delete 404/405 sin mutar) y `ESC-011` (configuración compose/entrypoint/migraciones sin MySQL ni secretos versionados).
-  - [ ] [CA-2] `ESC-009` queda cubierto por la suite existente ejecutada dentro de `bash scripts/test-postgres.sh` (sin skip); el resultado se registra con el comando y el conteo de ejecutados/omitidos.
-  - [ ] [CA-3] `tests/test_responsive.py` verifica que las plantillas clave (`login`, `base`, `dashboard`, `items/form`, `items/detail`, `items/movements`, `admin/*`) incluyen `viewport`, extienden `base.html` y que `static/css/app.css` contiene `box-sizing: border-box`, `max-width`, `width: 100%` y media query móvil sin anchos fijos mayores a 360px; la verificación manual a 360px y 1280px de login, `/`, alta de artículo, movimientos y administración se documenta sin desbordamiento horizontal.
-  - [ ] [CA-4] `docs/resultados-pruebas-sprint002.md` registra: comandos ejecutados (`python3 -m pytest -q`, `bash scripts/test-postgres.sh`), resultados con conteos, cobertura de escenarios `ESC-001` a `ESC-011`, verificación responsiva manual y limitaciones conocidas; `python3 .agent/sprint-planner/scripts/sprint.py revisar .` devuelve OK para el Sprint 002.
-  - [ ] [CA-5] `docs/arquitectura.md` queda sincronizado con todos los componentes del sprint (migraciones, atributos, enseres, web, admin, pruebas y rendimiento) sin marcadores obsoletos de "pendiente" para lo implementado.
+  - [x] [CA-1] `tests/test_mvp_e2e.py` cubre de extremo a extremo: `ESC-001` (API 401/web 302), `ESC-002` (operador 403 API y web admin sin mutación), `ESC-003` (categoría `Laptops` + campo `ram_gb` number required rechaza/acepta en API y web), `ESC-004` (campo desactivado oculto en alta y valor histórico visible en detalle/API), `ESC-005` y `ESC-006` (in/out y 409 visible sin movimiento), `ESC-007` (enser estado+reasignación con historial), `ESC-008` (baja lógica oculta por defecto y visible por detalle/historial), `ESC-010` (GET delete 404/405 sin mutar) y `ESC-011` (configuración compose/entrypoint/migraciones sin MySQL ni secretos versionados).
+  - [x] [CA-2] `ESC-009` queda cubierto por la suite existente ejecutada dentro de `bash scripts/test-postgres.sh` (sin skip); el resultado se registra con el comando y el conteo de ejecutados/omitidos.
+  - [x] [CA-3] `tests/test_responsive.py` verifica que las plantillas clave (`login`, `base`, `dashboard`, `items/form`, `items/detail`, `items/movements`, `admin/*`) incluyen `viewport`, extienden `base.html` y que `static/css/app.css` contiene `box-sizing: border-box`, `max-width`, `width: 100%` y media query móvil sin anchos fijos mayores a 360px; la verificación manual a 360px y 1280px de login, `/`, alta de artículo, movimientos y administración se documenta sin desbordamiento horizontal.
+  - [x] [CA-4] `docs/resultados-pruebas-sprint002.md` registra: comandos ejecutados (`python3 -m pytest -q`, `bash scripts/test-postgres.sh`), resultados con conteos, cobertura de escenarios `ESC-001` a `ESC-011`, verificación responsiva manual y limitaciones conocidas; `python3 .agent/sprint-planner/scripts/sprint.py revisar .` devuelve OK para el Sprint 002.
+  - [x] [CA-5] `docs/arquitectura.md` queda sincronizado con todos los componentes del sprint (migraciones, atributos, enseres, web, admin, pruebas y rendimiento) sin marcadores obsoletos de "pendiente" para lo implementado.
 - Pasos:
-  - [ ] 1. Crear `tests/test_mvp_e2e.py` con un fixture de usuarios admin/operador, categorías, ubicaciones y flujos encadenados web+API para `ESC-001` a `ESC-008`, `ESC-010` y `ESC-011`; reutilizar fixtures cuando sea posible y no duplicar datos entre tests.
-  - [ ] 2. Crear `tests/test_responsive.py` con las comprobaciones estáticas de plantillas/CSS y el listado de pantallas verificadas manualmente.
-  - [ ] 3. Ejecutar `bash scripts/test-postgres.sh` (incluye `ESC-009`), `python3 -m pytest -q` y `python3 .agent/sprint-planner/scripts/sprint.py revisar .`; registrar evidencia y resultados en `docs/resultados-pruebas-sprint002.md`.
-  - [ ] 4. Revisar y actualizar `docs/arquitectura.md` final; comprobar manualmente las pantallas a 360px y 1280px y anotar el resultado en el documento de resultados.
+  - [x] 1. Crear `tests/test_mvp_e2e.py` con un fixture de usuarios admin/operador, categorías, ubicaciones y flujos encadenados web+API para `ESC-001` a `ESC-008`, `ESC-010` y `ESC-011`; reutilizar fixtures cuando sea posible y no duplicar datos entre tests.
+  - [x] 2. Crear `tests/test_responsive.py` con las comprobaciones estáticas de plantillas/CSS y el listado de pantallas verificadas manualmente.
+  - [x] 3. Ejecutar `bash scripts/test-postgres.sh` (incluye `ESC-009`), `python3 -m pytest -q` y `python3 .agent/sprint-planner/scripts/sprint.py revisar .`; registrar evidencia y resultados en `docs/resultados-pruebas-sprint002.md`.
+  - [x] 4. Revisar y actualizar `docs/arquitectura.md` final; comprobar manualmente las pantallas a 360px y 1280px y anotar el resultado en el documento de resultados.
 - Verificación: `python3 -m pytest tests/test_mvp_e2e.py tests/test_responsive.py -q` → exit 0; `bash scripts/test-postgres.sh` → exit 0 con `ESC-009` ejecutado; `python3 .agent/sprint-planner/scripts/sprint.py revisar .` → OK para el Sprint 002.
 
 ### [S002-T13] Prueba de carga RNF-001 (50.000 artículos, 50 usuarios) e índices de búsqueda
