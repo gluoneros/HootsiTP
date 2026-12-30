@@ -141,8 +141,7 @@ def probar(p, grupo, agente, pruebas, cmd_cob):
         alcance=etiqueta, casos=lista, backlog=p.backlog, docs=p.raiz / "docs", guias=AQUI.parents[1] / "resources",
         pruebas=" ".join(pruebas))
     proc = tk.ejecutar(cmd, texto, ruta, p.dir / f"pruebas-{etiqueta}.log")
-    try: proc.wait(timeout=3600)
-    except subprocess.TimeoutExpired: proc.kill()
+    if motivo := tk.esperar(proc, ruta, p.dir / f"pruebas-{etiqueta}.log"): print(f"probador: {motivo}")
     reporte = sprint.leer(ruta / tk.REPORTE)
     (ruta / tk.REPORTE).unlink(missing_ok=True)
     salida = tk.git(ruta, "status", "--porcelain", "-z", "-uall", "--no-renames").stdout

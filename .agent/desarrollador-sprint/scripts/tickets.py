@@ -2,8 +2,10 @@
 """Coordina agentes sobre el backlog. Solo este script escribe el backlog y su documentación.
 disponibles | lanzar --agentes codex,pi [--max N] -- PRUEBAS | tomar ID --agente X
 terminar ID -- PRUEBAS | liberar ID | cerrar-grupo G --aprobado [-- PRUEBAS]
-verificar-sprint --agente X -- PRUEBAS      (X puede ser 'pi:qwen4': agente:modelo)"""
-import argparse, contextlib, datetime, json, os, re, subprocess, sys, urllib.request
+verificar-sprint --agente X -- PRUEBAS      (X puede ser 'pi:qwen4': agente:modelo)
+relevar ID --agente X -- PRUEBAS   (otro agente continúa el mismo worktree)
+lanzar admite --respaldo a,b: si un ticket falla o se atasca, pasa al siguiente"""
+import argparse, contextlib, datetime, json, os, re, signal, subprocess, sys, time, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sprint-planner/scripts"))
@@ -22,6 +24,42 @@ def git(donde, *a, check=True):
     r = subprocess.run(["git", "-C", str(donde), *a], capture_output=True, text=True)
     if check and r.returncode: fallo(f"git {' '.join(a)}: {r.stderr.strip() or r.stdout.strip()}")
     return r
+
+def vivo(pid):
+    try: os.kill(pid, 0); return True
+    except (OSError, TypeError): return False
+
+def matar(proc):
+    """Termina el agente y todos sus hijos."""
+    for s in (signal.SIGTERM, signal.SIGKILL):
+        try: os.killpg(proc.pid, s)
+        except OSError: return
+        try: proc.wait(timeout=10); return
+        except subprocess.TimeoutExpired: pass
+
+def actividad(ruta, registro):
+    ultimo = registro.stat().st_mtime if registro.exists() else 0
+    for base, dirs, nombres in os.walk(ruta):
+        dirs[:] = [d for d in dirs if d not in {".git", "node_modules", ".venv", "venv", "target"}]
+        for n in nombres:
+            try: ultimo = max(ultimo, os.lstat(os.path.join(base, n)).st_mtime)
+            except OSError: pass
+    return ultimo
+
+def esperar(proc, ruta, registro):
+    """Espera al agente. Lo corta si no escribe nada (log ni archivos) o supera el máximo.
+    Devuelve None o el motivo del corte. ORQ_INACTIVO y ORQ_MAXIMO en segundos."""
+    inactivo, maximo = float(os.environ.get("ORQ_INACTIVO", 900)), float(os.environ.get("ORQ_MAXIMO", 3600))
+    inicio = time.time()
+    try:
+        while proc.poll() is None:
+            ahora = time.time()
+            if ahora - max(inicio, actividad(ruta, registro)) > inactivo: matar(proc); return "atascado sin actividad"
+            if ahora - inicio > maximo: matar(proc); return "superó el tiempo máximo"
+            time.sleep(min(2, inactivo / 4))
+    except BaseException:
+        matar(proc); raise
+    return None
 
 class Proyecto:
     def __init__(self, ruta):
@@ -45,8 +83,11 @@ class Proyecto:
     @contextlib.contextmanager
     def candado(self):
         f = self.dir / "lock"
-        try: os.close(os.open(f, os.O_CREAT | os.O_EXCL))
+        if f.exists() and (pid := sprint.leer(f).strip()).isdigit() and not vivo(int(pid)): f.unlink()
+        try:
+            fd = os.open(f, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError: fallo(f"otra operación en curso; si no la hay, borra {f}")
+        os.write(fd, str(os.getpid()).encode()); os.close(fd)
         try: yield
         finally: f.unlink()
 
@@ -257,12 +298,15 @@ def preparar(p, nombre, plantillas):
             elif ":" in nombre or not alias:
                 fallo(f"el servidor no está sirviendo '{modelo}' (sirve: {alias}); arráncalo y repite")
         if not alias: fallo(f"el servidor local no responde en {c['comprobar']}")
-    cmd = [x.replace("{alias}", alias).replace("{modelo}", modelo) for x in c["cmd"]]
+    base_cmd = list(c["cmd"])
+    if not modelo and "{modelo}" in base_cmd:  # sin modelo se usa el predeterminado de la herramienta
+        i = base_cmd.index("{modelo}"); del base_cmd[i - 1:i + 1]
+    cmd = [x.replace("{alias}", alias).replace("{modelo}", modelo) for x in base_cmd]
     return cmd, c.get("local", False)
 
 def ejecutar(cmd, texto, cwd, registro):
     log = open(registro, "w")
-    return subprocess.Popen([x.replace("{prompt}", texto) for x in cmd], cwd=cwd,
+    return subprocess.Popen([x.replace("{prompt}", texto) for x in cmd], cwd=cwd, start_new_session=True,
                             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
 
 def verificar_sprint(p, nombre, pruebas, plantillas):
@@ -278,6 +322,8 @@ def verificar_sprint(p, nombre, pruebas, plantillas):
     if not pruebas: fallo("indica las pruebas tras --")
     cmd, _ = preparar(p, nombre, plantillas)
     ruta = p.wt / "verificacion"
+    git(p.raiz, "worktree", "remove", "--force", str(ruta), check=False)  # restos de una ejecución cortada
+    git(p.raiz, "worktree", "prune")
     git(p.raiz, "worktree", "add", "--detach", str(ruta), "HEAD")
     try:
         commit = git(p.raiz, "rev-parse", "--short", "HEAD").stdout.strip()
@@ -286,8 +332,7 @@ def verificar_sprint(p, nombre, pruebas, plantillas):
         texto = base.read_text(encoding="utf-8").format(backlog=p.backlog, doc=p.doc, docs=p.raiz / "docs",
                                                         pruebas=" ".join(pruebas))
         proc = ejecutar(cmd, texto, ruta, p.dir / "verificacion.log")
-        try: proc.wait(timeout=3600)
-        except subprocess.TimeoutExpired: proc.kill()
+        if motivo := esperar(proc, ruta, p.dir / "verificacion.log"): print(f"verificador: {motivo}")
         reporte = sprint.leer(ruta / REPORTE).strip()
         tocados = git(ruta, "status", "--porcelain", "--untracked-files=no").stdout.strip()
     finally:
@@ -310,7 +355,30 @@ def verificar_sprint(p, nombre, pruebas, plantillas):
     print(veredicto, *(f"{d}: {r}" for d, r in res.items()), sep="\n")
     return veredicto == "CUMPLIDO"
 
-def lanzar(p, nombres, maximo, pruebas, plantillas):
+def correr_en(p, tid, agente, texto, plantillas, preparados):
+    if agente not in preparados: preparados[agente] = preparar(p, agente, plantillas)
+    info = p.estado()["tomados"][tid]
+    proc = ejecutar(preparados[agente][0], texto, Path(info["ruta"]), p.dir / f"{tid}.log")
+    e = p.estado(); e["tomados"][tid].update(agente=agente, pid=proc.pid); p.guardar(e)
+    return proc
+
+def relevar(p, tid, agente, pruebas, plantillas, preparados=None, proc=None):
+    """Otro agente continúa el trabajo en el mismo worktree."""
+    info = p.estado()["tomados"].get(tid) or fallo(f"{tid} no está tomado")
+    pid = info.get("pid")
+    if proc is None and pid and vivo(pid) and os.path.realpath(f"/proc/{pid}/cwd") == os.path.realpath(info["ruta"]):
+        fallo(f"{tid}: el agente sigue trabajando (pid {pid}); detenlo antes de relevarlo")
+    (Path(info["ruta"]) / REPORTE).unlink(missing_ok=True)
+    with p.candado():
+        e = p.estado(); e["tomados"][tid].setdefault("relevos", []).append(agente); p.guardar(e); p.marcar(tid, "⏳")
+    nota = ("\nContinúas el trabajo que otro agente dejó a medias en esta carpeta. Revisa `git status` y `git log`, "
+            "conserva lo correcto, corrige el resto y escribe tu propio reporte.\n")
+    proc = correr_en(p, tid, agente, prompt(p, tid) + nota, plantillas, preparados if preparados is not None else {})
+    print(f"{tid} → {agente} (relevo)")
+    if motivo := esperar(proc, Path(info["ruta"]), p.dir / f"{tid}.log"): print(f"{tid}: {motivo}")
+    return terminar(p, tid, pruebas)
+
+def lanzar(p, nombres, maximo, pruebas, plantillas, respaldo=()):
     malos = [n for n in nombres if n.split(":")[0] not in plantillas]
     if malos: fallo(f"agente desconocido: {', '.join(malos)}")
     lote = disponibles(p)[:maximo]
@@ -326,15 +394,24 @@ def lanzar(p, nombres, maximo, pruebas, plantillas):
         if agente not in preparados: preparados[agente] = preparar(p, agente, plantillas)
         ruta = tomar(p, t["id"], agente)
         try:
-            proc = ejecutar(preparados[agente][0], prompt(p, t["id"]), ruta, p.dir / f"{t['id']}.log")
-            procesos.append((t["id"], proc))
+            proc = correr_en(p, t["id"], agente, prompt(p, t["id"]), plantillas, preparados)
+            procesos.append((t["id"], agente, proc))
             print(f"{t['id']} → {agente}")
         except OSError as ex:
             print(f"{t['id']}: no se pudo lanzar {agente} ({ex})"); liberar(p, t["id"])
-    for tid, proc in procesos:
-        try: proc.wait(timeout=3600)
-        except subprocess.TimeoutExpired: proc.kill()
-        terminar(p, tid, pruebas)
+    try:
+        for tid, agente, proc in procesos:
+            motivo = esperar(proc, Path(p.estado()["tomados"][tid]["ruta"]), p.dir / f"{tid}.log")
+            if motivo: print(f"{tid}: {agente} {motivo}")
+            hecho = terminar(p, tid, pruebas)
+            for otro in [r for r in respaldo if r != agente]:
+                if hecho: break
+                try: hecho = relevar(p, tid, otro, pruebas, plantillas, preparados, proc)
+                except (SystemExit, OSError) as ex: print(f"{tid}: respaldo {otro} no disponible ({ex})")
+    except BaseException:
+        for _, _, proc in procesos:
+            if proc.poll() is None: matar(proc)
+        raise
 
 def main():
     argv = sys.argv[1:]
@@ -342,25 +419,28 @@ def main():
     if "--" in argv:
         i = argv.index("--"); argv, pruebas = argv[:i], argv[i + 1:]
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("orden", choices=["disponibles", "lanzar", "tomar", "terminar", "liberar", "cerrar-grupo", "verificar-sprint"])
+    a.add_argument("orden", choices=["disponibles", "lanzar", "tomar", "terminar", "liberar", "cerrar-grupo", "verificar-sprint", "relevar"])
     a.add_argument("id", nargs="?")
     a.add_argument("--proyecto", default=".")
     a.add_argument("--agente", default="manual")
     a.add_argument("--agentes", default="codex")
     a.add_argument("--max", type=int, default=2)
+    a.add_argument("--respaldo", default="")
     a.add_argument("--aprobado", action="store_true")
     x = a.parse_args(argv)
     p = Proyecto(Path(x.proyecto).expanduser())
     if x.orden == "disponibles":
         for t in disponibles(p): print(t["id"], t["grupo"], t["titulo"])
     elif x.orden == "lanzar":
-        lanzar(p, x.agentes.split(","), x.max, pruebas or fallo("indica las pruebas tras --"), config(p))
+        lanzar(p, x.agentes.split(","), x.max, pruebas or fallo("indica las pruebas tras --"), config(p),
+               [r for r in x.respaldo.split(",") if r])
     elif x.orden == "verificar-sprint": sys.exit(0 if verificar_sprint(p, x.agente, pruebas, config(p)) else 1)
     elif not x.id: fallo("falta el ID")
     elif x.orden == "tomar":
         ruta = tomar(p, x.id, x.agente); print(ruta); print(prompt(p, x.id))
     elif x.orden == "terminar": sys.exit(0 if terminar(p, x.id, pruebas) else 1)
     elif x.orden == "liberar": liberar(p, x.id)
+    elif x.orden == "relevar": sys.exit(0 if relevar(p, x.id, x.agente, pruebas, config(p)) else 1)
     else: cerrar_grupo(p, x.id, x.aprobado, pruebas)
 
 if __name__ == "__main__":

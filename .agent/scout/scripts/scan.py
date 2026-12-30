@@ -12,7 +12,7 @@ MANIFIESTOS = {"package.json", "pyproject.toml", "requirements.txt", "Cargo.toml
                "composer.json", "Gemfile"}
 LOCKS = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "uv.lock", "poetry.lock", "Cargo.lock", "go.sum"}
 CATEGORIAS = {
-    "docs_idea": r"(^|/)(idea|vision|mvp|prd|alcance|scope)[^/]*\.md$",
+    "docs_idea": r"(^|/)(idea|vision|mvp|prd|spec|alcance|scope)[^/]*\.md$",
     "docs_arquitectura": r"(^|/)(arquitectura|architecture|design|adr|stack)[^/]*(\.md$|/)",
     "docs_plan": r"(^|/)(backlog|roadmap|plan|tasks|todo)[^/]*\.md$",
     "readme": r"^readme(\.\w+)?$",

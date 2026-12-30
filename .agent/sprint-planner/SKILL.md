@@ -49,7 +49,7 @@ El backlog **termina** con esta sección, acordada con el usuario:
 - [ ] DOD-1: la suite completa pasa → `comando` → exit 0
 - [ ] DOD-2: HU-001 funciona de principio a fin → prueba o pasos → resultado esperado
 ```
-Entre 3 y 8 puntos comprobables: objetivo del sprint, historias Must, errores importantes, seguridad básica (sin secretos versionados) y documentación al día. Cada uno dice cómo comprobarlo. Las casillas las marca solo la verificación final.
+Entre 3 y 8 puntos comprobables: objetivo del sprint, historias Must, errores importantes, seguridad básica (sin secretos versionados) y documentación al día. Cada uno dice cómo comprobarlo. Las casillas las marca solo la verificación final. No incluyas puntos sobre la propia verificación, el postmortem o el cierre: no pueden cumplirse antes de verificar.
 
 ## 4. Revisar
 1. `python <skill>/scripts/sprint.py mapa <proyecto>` escribe el mapa de progreso.

@@ -138,6 +138,9 @@ def revisar(raiz):
             donde = "".join(leer(b) for b in posteriores) + leer(raiz / "docs/sprints.md")
             err += [f"{a}: ajuste crítico del postmortem {n} sin recoger"
                     for a in re.findall(r"(?m)^\| *(A\d{3}-\d+)", m[1]) if not re.search(rf"{a}(?!\d)", donde)]
+    donde = "".join(leer(b) for b in backlogs(raiz)) + leer(raiz / "docs/sprints.md")
+    for sec, sev in re.findall(r"(?m)^\| *(SEC-\d+) *\| *(Crítica|Alta) *\|.*\| *(?:Abierto|Por validar) *\|$", leer(raiz / "docs/seguridad.md")):
+        if not re.search(rf"{sec}(?!\d)", donde): err.append(f"{sec}: hallazgo de severidad {sev} sin ticket ni nota en 'Sin planificar'")
     return err or ([] if todos else ["no hay docs/backlog-sprint*.md"])
 
 if __name__ == "__main__":

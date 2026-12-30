@@ -71,3 +71,19 @@
 | posibles secretos actuales | OK | - |
 | posibles secretos en el historial | OK | - |
 | requirements.txt | OK | sin avisos conocidos |
+
+## 2026-12-30 12:37 · commit e784ea9
+| Control | Estado | Detalle (sin valores) |
+|--|--|--|
+| archivos sensibles versionados | OK | - |
+| posibles secretos actuales | OK | - |
+| posibles secretos en el historial | OK | - |
+| requirements.txt | NO EJECUTADO | falta permiso de red (--red) |
+
+## 2026-12-30 12:39 · commit e784ea9
+| Control | Estado | Detalle (sin valores) |
+|--|--|--|
+| archivos sensibles versionados | OK | - |
+| posibles secretos actuales | OK | - |
+| posibles secretos en el historial | OK | - |
+| requirements.txt | OK | sin avisos conocidos |

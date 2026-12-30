@@ -23,6 +23,44 @@ def revisar_cita(raiz, cita):
     if fin > len(p.read_text(errors="ignore").splitlines()):
         return f"línea fuera de rango: {cita}"
 
+def revisar_historias(hu, spec):
+    if not hu.is_file():
+        return ["falta docs/historias_usuario.md"], ""
+    texto = hu.read_text(encoding="utf-8")
+    errores, cubiertos, vistos = [], set(), set()
+    bloques = [m.group(0) for m in re.finditer(r"(?ms)^## +HU-\d{3}.*?(?=^## |\Z)", texto)]
+    if not bloques:
+        errores.append("historias: no hay ninguna '## HU-001'")
+    for b in bloques:
+        hid = re.search(r"HU-\d{3}", b)[0]
+        if hid in vistos: errores.append(f"{hid}: duplicada")
+        vistos.add(hid)
+        if not re.search(r"(?mi)^Como .+quiero .+para .+", b):
+            errores.append(f"{hid}: falta 'Como..., quiero... para...'")
+        refs = re.search(r"(?m)^- Requisitos:(.*)$", b)
+        ids = re.findall(ID, refs[1]) if refs else []
+        if not ids: errores.append(f"{hid}: sin requisitos")
+        cubiertos.update(ids)
+        sit = re.search(r"(?m)^- Situación: *(\w+)(.*)$", b)
+        if not sit or sit[1] not in {"Propuesta", "Existente", "Parcial"}:
+            errores.append(f"{hid}: situación ausente o no válida")
+        elif sit[1] != "Propuesta" and not citas(sit[2]):
+            errores.append(f"{hid}: '{sit[1]}' sin evidencia verificada")
+        esc = re.split(r"(?m)^### +", b)[1:]
+        if not esc: errores.append(f"{hid}: sin escenarios")
+        for e in esc:
+            errores += [f"{hid}: escenario sin '{p}'" for p in ("Dado", "Cuando", "Entonces")
+                        if not re.search(rf"(?m)^- *{p}\b", e)]
+        if not re.search(r"(?m)^(### +Escenario de error|Sin errores:)", b):
+            errores.append(f"{hid}: falta escenario de error o 'Sin errores: razón'")
+    if spec.is_file():
+        filas = re.findall(r"(?m)^\| *(RF-\d{3}) *\|[^|]*\| *([^|]*?) *\|", spec.read_text(encoding="utf-8"))
+        errores += [f"historias: {i} sin historia" for i, p in filas if p != "Won't" and i not in cubiertos]
+        definidos = {i for i, _ in filas}
+        errores += [f"historias: {i} no está en la spec"
+                    for i in sorted(cubiertos - definidos) if i.startswith("RF")]
+    return errores, texto
+
 def revisar(raiz):
     raiz = raiz.resolve()
     arq, spec, brechas = (raiz / "docs" / n for n in ("arquitectura.md", "spec.md", "brechas.md"))
@@ -55,6 +93,9 @@ def revisar(raiz):
             errores += [f"brechas: falta {i} de la spec" for i in sorted(pedidos - vistos)]
             errores += [f"brechas: {i} no está en la spec" for i in sorted(vistos - pedidos)]
         texto += b
+    err_hu, hu = revisar_historias(raiz / "docs" / "historias_usuario.md", spec)
+    errores += err_hu
+    texto += "\n" + hu
     errores += [e for c in citas(texto) if (e := revisar_cita(raiz, c))]
     return errores
 
