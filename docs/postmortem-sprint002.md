@@ -1,6 +1,6 @@
 # Postmortem — Sprint 002
 
-Fecha: 2026-12-30 · Estado: cierre técnico registrado
+Fecha: 2026-12-30 · Estado: cerrado con limitaciones (verificación independiente NO CUMPLIDO)
 
 ## Resultado
 | Métrica | Valor |

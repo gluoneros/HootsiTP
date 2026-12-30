@@ -111,3 +111,50 @@ c3e347e templates/login.html — falso positivo: contraseña de prueba en versi�
 c3e347e tests/test_api_categories.py — falso positivo: contraseña de prueba en versión anterior de tests
 c3e347e tests/test_api_locations.py — falso positivo: contraseña de prueba en versión anterior de tests
 c3e347e tests/test_api_users.py — falso positivo: contraseña de prueba en versión anterior de tests
+
+# Falsos positivos añadidos durante Sprint 002: credenciales sintéticas de fixtures/tests, no secretos.
+templates/login.html:26 — falso positivo: campo HTML password, no contiene credencial
+tests/test_api_category_fields.py:19 — falso positivo: contraseña sintética de fixture
+tests/test_enser_lifecycle.py:12 — falso positivo: contraseña sintética de fixture
+tests/test_enser_lifecycle.py:35 — falso positivo: contraseña sintética de fixture
+tests/test_migrations_bootstrap.py:118 — falso positivo: contraseña sintética de prueba
+tests/test_migrations_bootstrap.py:125 — falso positivo: contraseña sintética de prueba
+tests/test_web_dashboard.py:17 — falso positivo: contraseña sintética de fixture
+tests/test_web_dashboard.py:39 — falso positivo: contraseña sintética de fixture
+tests/test_web_items.py:8 — falso positivo: contraseña sintética de fixture
+tests/test_web_movements.py:11 — falso positivo: contraseña sintética de fixture
+04cb52f templates/admin/users.html — falso positivo: campo HTML password y plantilla, no secreto
+auto — falso positivo: fixtures y ejemplos legacy ya documentados
+
+scripts/load_test_items.py:40 — falso positivo: contraseña sintética exclusiva de prueba de carga
+scripts/load_test_items.py:184 — falso positivo: contraseña sintética exclusiva de prueba de carga
+templates/admin/users.html:13 — falso positivo: input HTML de contraseña, no valor
+tests/test_mvp_e2e.py:12 — falso positivo: contraseña sintética de fixture E2E
+tests/test_mvp_e2e.py:20 — falso positivo: contraseña sintética de fixture E2E
+tests/test_mvp_e2e.py:29 — falso positivo: contraseña sintética de fixture E2E
+tests/test_mvp_e2e.py:45 — falso positivo: contraseña sintética de fixture E2E
+tests/test_web_admin_categories.py:20 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:21 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:33 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:48 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:112 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:113 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:115 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:116 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:123 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:130 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:139 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:146 — falso positivo: contraseña sintética de fixture
+tests/test_web_admin_locations_users.py:185 — falso positivo: contraseña sintética de fixture
+1e0cf1e scripts/load_test_items.py — falso positivo: credenciales sintéticas de prueba de carga
+1e0cf1e templates/admin/users.html — falso positivo: campo HTML y fixture, no secreto
+1e0cf1e tests/test_mvp_e2e.py — falso positivo: credenciales sintéticas de pruebas E2E
+1e0cf1e tests/test_web_admin_categories.py — falso positivo: credenciales sintéticas de fixtures
+1e0cf1e tests/test_web_admin_locations_users.py — falso positivo: credenciales sintéticas de fixtures
+37ac1f6 tests/test_api_category_fields.py — falso positivo: contraseña sintética de fixture
+37ac1f6 tests/test_enser_lifecycle.py — falso positivo: contraseña sintética de fixture
+6940dd8 tests/test_web_dashboard.py — falso positivo: contraseña sintética de fixture
+6940dd8 tests/test_web_items.py — falso positivo: contraseña sintética de fixture
+6940dd8 tests/test_web_movements.py — falso positivo: contraseña sintética de fixture
+fff7efa tests/test_migrations_bootstrap.py — falso positivo: contraseña sintética de pruebas
+tests/test_web_admin_locations_users.py:199 — falso positivo: contraseña sintética usada para comprobar rechazo de rol
