@@ -1,0 +1,99 @@
+# Documentación del backlog — Sprint 002: MVP funcional completo
+
+Backlog: `backlog-sprint002.md` · Referencias: `spec.md`, `arquitectura.md`, `brechas.md`, `postmortem-sprint001.md`  
+Supuesto: no existe `docs/historias_usuario.md`; se trabaja directamente con requisitos y escenarios de `docs/spec.md` (mismo supuesto que el Sprint 001).
+
+## 1. Contexto y objetivo
+**Estado del proyecto al empezar el sprint (2026-12-29):** el Sprint 001 dejó una base Flask con factory (`hootsitp/__init__.py`), modelos PostgreSQL (`User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement`), autenticación/RBAC por sesión, API REST `/api/v1` para auth, usuarios, ubicaciones, categorías, artículos y movimientos de mercancía, y 155 pruebas en verde (2 omitidas sin PostgreSQL real). El stack Docker levanta PostgreSQL y gunicorn, pero no aplica el esquema ni crea un admin inicial; la interfaz web solo tiene `/login` y `/logout`; faltan atributos dinámicos, ciclo de vida de enseres, dashboard, pantallas web CRUD/admin, prueba de carga y sincronización de documentación.
+
+**Objetivo del Sprint 002:** completar un MVP funcional de extremo a extremo sobre PostgreSQL: arranque reproducible con migraciones y admin inicial (`A001-2`), comandos de prueba únicos y suite PostgreSQL real (`A001-1`/`A001-7`/`A001-8`), atributos dinámicos (`RF-004`/`RF-005`), ciclo de vida de enseres (`RF-008`), interfaz web completa (`/`, `/items*`, `/admin/*`), dashboard (`RF-011`), verificación responsiva (`RNF-006`) y prueba de carga (`RNF-001`), con documentación al día (`A001-4`).
+
+**Fuera de alcance en este sprint:**
+- `RF-014` (etiquetas QR y exportación CSV): prioridad `Won't` en `docs/spec.md`.
+- Revisión/purga del `.env` histórico en git (`64444bb`/`53cb778`): requiere que el usuario confirme si el `SECRET_KEY` era real; permanece en `docs/sprints.md` → "Sin planificar".
+- Prueba manual guiada con 3 operadores reales (`OBJ-4`): requiere sesión con usuarios humanos y piloto posterior al despliegue; permanece en "Sin planificar".
+- Backups/retención PostgreSQL, alertas de stock y depreciación: fuera del MVP según `docs/spec.md`.
+
+## 2. Hallazgos
+| ID | Hallazgo | Evidencia | Efecto en el plan |
+|---|---|---|---|
+| H-01 | El arranque Docker no crea ni migra el esquema ni crea admin inicial; hubo que ejecutar `db.create_all()` y crear el admin a mano en el contenedor. | `Dockerfile:10` solo ejecuta gunicorn; `docker-compose.yml` no define entrypoint/init; `docs/documentacion-backlog-sprint001.md` §7/§9 | `S002-T2` (Flask-Migrate/Alembic + entrypoint + bootstrap idempotente); verificación `ESC-011` en `DOD-2`. |
+| H-02 | El comando `pytest -q` falla en el entorno local por el plugin global `pytest-playwright` sin `greenlet`; con `-p no:playwright` pasa `155 passed, 2 skipped`. | Ejecución real 2026-12-29: `python3 -m pytest -q` falla en importación de `playwright`; `python3 -m pytest -p no:playwright -q` → `155 passed, 2 skipped` | `S002-T1`: `pytest.ini` con `addopts = -p no:playwright` para un comando único (`A001-8`) y script PostgreSQL. |
+| H-03 | `ESC-009` (salidas concurrentes) se omite en local porque requiere `TEST_DATABASE_URL` PostgreSQL; no existía script para levantar PostgreSQL de pruebas. | `tests/test_api_movements.py:84-95` marca `skipif` sin `TEST_DATABASE_URL`; `tests/conftest.py:10` usa SQLite por defecto | `S002-T1`: `scripts/test-postgres.sh` levanta PostgreSQL 16 efímero y ejecuta la suite completa con 0 skipped. |
+| H-04 | No existen endpoints de campos dinámicos; `CategoryField` existe en modelo pero no hay `POST/PATCH /api/v1/categories/{id}/fields`. | `hootsitp/api/categories.py:51-157` solo expone GET/POST/PATCH de categorías; modelo `hootsitp/models/catalog.py:29-41` | `S002-T4` implementa API de campos; `S002-T10` su UI admin. |
+| H-05 | `POST/PATCH /api/v1/items` acepta `attributes` como dict sin validar campos requeridos, tipos ni campos inactivos; no existe servicio de atributos. | `hootsitp/api/items.py:95-103` y `:126-131`; `tests/test_api_items.py:89-93` usa atributos legacy sin `CategoryField` | `S002-T5` crea servicio de validación y conserva claves legacy/inactivas (`ESC-003`/`ESC-004`). |
+| H-06 | El endpoint de movimientos rechaza `enser` con `400`; no hay eventos `estado`/`reasignacion`/`baja` ni actualización de estado/ubicación/responsable. | `hootsitp/api/movements.py:39-40` exige `kind == "mercancia"`; `hootsitp/services/movements.py` solo implementa `in`/`out` | `S002-T6` amplía servicio y API para enseres (`ESC-007`); `S002-T9` su UI web. |
+| H-07 | La interfaz web solo tiene `/login` y `/logout`; `/` devuelve 404 y faltan `/items*` y `/admin/*`. El login redirige a `health`. | `hootsitp/web/__init__.py:5-6`; `hootsitp/web/auth.py:22`; `hootsitp/__init__.py:37-39` | `S002-T7` (base+dashboard), `S002-T8` (items web), `S002-T9` (movimientos web), `S002-T10`/`S002-T11` (admin web). |
+| H-08 | No hay servicio de resumen/dashboard ni agregados por categoría/estado/ubicación (`RF-011`). | No existe `hootsitp/services/reports.py`; `hootsitp/api/items.py` solo lista paginado | `S002-T7`: `build_dashboard_context` con pruebas TDD y vista `/`. |
+| H-09 | Existen tests de Sprint 001 que restringen cambios: login web exige `max-width` y `width: 100%`; login/logout web deben responder 302; `PATCH /items` con atributos legacy debe seguir funcionando; no se permite `db.create_all` en `app.py`/`index.py`. | `tests/test_sprint001_tester.py:212-218`, `:305-320`; `tests/test_api_items.py:89-93`; `tests/test_sprint001_tester.py:215` | Restricciones explicitadas en CAs de `S002-T2`, `S002-T5`, `S002-T7`; riesgo R3. |
+| H-10 | `docs/arquitectura.md` sigue describiendo el prototipo MySQL/duplicado como estado actual y componentes pendientes; `README.md` pide variables `MYSQL_*` y `python app.py`; `pyproject.toml` declara `requires-python = ">=3.14"` y `dependencies = []`; existe `hootsip.dockerfile` obsoleto. | `docs/arquitectura.md:5`, `:18-19`; `README.md:23-27`, `:34`; `pyproject.toml:4-5`; archivo `hootsip.dockerfile` | `S002-T3` sincroniza arquitectura/README/pyproject y elimina `hootsip.dockerfile`; `A001-4`. |
+| H-11 | `docs/postmortem-sprint001.md` no existía al iniciar la planificación; se reconstruyó con el resultado del Sprint 001, resultados de pruebas y git, y se validó con `postmortem.py revisar` (OK). Además, `sprint.py` era un symlink roto y se restauró desde git. | `python3 .agent/postmortem/scripts/postmortem.py revisar .` → `OK: postmortem completo`; `git checkout -- .agent/sprint-planner/scripts/sprint.py` | Base de planificación y citas `A001-1`, `A001-2`, `A001-3` en tickets; errores registrados en §6. |
+| H-12 | El Sprint 001 quedó con DOD sin marcas de verificación y sin flechas de comprobación; `sprint.py revisar` lo reportaba. | `docs/backlog-sprint001.md` DOD original sin `→`; `sprint.py revisar` salida previa | Se añadieron flechas de comprobación sin reescribir el alcance cerrado; `S002-T12` valida `revisar` al final. |
+| H-13 | No hay medición de rendimiento con 50k artículos/50 usuarios ni índices de búsqueda explícitos para `RNF-001`; `GET /api/v1/items` filtra `q` con `ilike %...%` y ordena por `id`. | `hootsitp/api/items.py:157-170`; `docs/spec.md` §6 RNF-001 | `S002-T13`: script de carga reproducible, migración de índices si hace falta, resultado documentado. |
+
+## 3. Decisiones
+### DEC-01: Alcance y capacidad del Sprint 002 (2026-12-29)
+- Contexto: el Sprint 001 completó 29 SP planificados + 2 SP de bug, pero el MVP no era funcional de extremo a extremo (sin web completa, atributos dinámicos, enseres ni arranque reproducible). El usuario pidió planificar el Sprint 002 asegurando un MVP funcional completo.
+- Opciones: A) MVP completo en 2 semanas (~54-56 SP, todos los Must + Should incluida carga RNF-001 y responsive) · B) MVP funcional sin prueba de carga (~49 SP) · C) solo Must (~34 SP, difiere dashboard/carga/responsive).
+- Elegida y por qué: **A** (elegida por el usuario): incluye todos los requisitos Must y Should del MVP, arranque reproducible con migraciones/bootstrap, web completa, pruebas PostgreSQL reales, E2E, responsive y carga RNF-001. Capacidad fijada en **56 SP**; fechas **2026-12-30 → 2027-01-13**.
+- Quién decidió: usuario.
+- Revisar si: durante la ejecución el alcance se desvía; cualquier cambio se anota como nueva decisión antes de tocar el backlog.
+
+### DEC-02: Estrategia de migraciones y bootstrap en Docker (2026-12-29, agente · reversible)
+- Contexto: `docker compose up` no crea esquema ni admin y los tests prohíben `db.create_all` en código de producción; se necesita un arranque reproducible (`RNF-007`, `ESC-011`).
+- Opciones: A) Flask-Migrate/Alembic + entrypoint Docker con bootstrap CLI idempotente (más infraestructura, migraciones versionadas y admin reproducible) · B) `db.create_all()` + seed en entrypoint (más simple pero sin historial de esquema y contradice tests/exigencia de migración de `ESC-011`).
+- Elegida y por qué: **A**; permite evolución del esquema (incluidos índices de `RNF-001`) y cumple `ESC-011` sin `create_all` en producción.
+- Quién decidió: agente (reversible).
+- Revisar si: Flask-Migrate introduce incompatibilidad con Flask 3.1/SQLAlchemy 2.0 o complica excesivamente la imagen; en ese caso se documenta alternativa y se ajusta el ticket antes de cerrar G1.
+
+### DEC-03: Contrato de validación de atributos y eventos de enser (2026-12-29, agente · reversible)
+- Contexto: la spec define tipos de campo y eventos de enser, pero no detalla todos los límites (claves legacy, opciones, campos inactivos, `baja` vs `active`).
+- Decisiones concretas: (a) solo se validan campos definidos activos; las claves legacy/desconocidas se aceptan y conservan para no romper Sprint 001; (b) en `PATCH` de atributos se fusiona sobre lo almacenado y se conservan campos inactivos, rechazando escribir un campo definido inactivo; (c) `event="baja"` fija `status="de_baja"` y `active=False` conservando historial; (d) `event="estado"` puede incluir `location_id`/`responsible_id` para cubrir `ESC-007` en un solo evento; (e) en formularios web las opciones de campo `select` se editan como una opción por línea.
+- Quién decidió: agente (reversible).
+- Revisar si: el usuario o las pruebas E2E esperan otra semántica para `baja` o para campos desconocidos; se ajusta antes de cerrar G2/G3.
+
+### DEC-04: Presentación web sin dependencia de CDN y sin JS obligatorio (2026-12-29, agente · reversible)
+- Contexto: `RNF-006` exige funcionar en 360px/1280px y las pruebas se ejecutan sin navegador; el layout legacy usaba Bootstrap por CDN.
+- Opciones: A) CSS propio en `static/css/app.css` y formularios server-side con recarga por `category_id` (sin CDN, testeable con test client) · B) mantener Bootstrap CDN y JS para campos dinámicos (menos CSS propio, pero depende de red y de JS).
+- Elegida y por qué: **A**; permite pruebas reproducibles y responsividad controlada; se mantiene HTML semántico y Jinja autoescape.
+- Quién decidió: agente (reversible).
+- Revisar si: se requiere interacción dinámica sin recarga para UX; se puede añadir mejora progresiva sin romper las rutas server-side.
+
+## 4. Riesgos y puntos de atención
+| Riesgo o caso | Impacto | Ticket que lo cubre |
+|---|---|---|
+| `ESC-007` pide cambio de estado y reasignación de ubicación con motivo en un mismo movimiento; el contrato debe aceptar ambos en un POST de tipo `estado`. | Alto: si se separa en dos eventos, el escenario no se cumple tal cual. | S002-T6 (CA-2), S002-T9 (CA-3), S002-T12 (CA-1). |
+| Desactivar un atributo debe ocultarlo en alta pero conservar valores en detalle/API y no borrarlos al editar el artículo. | Alto: pérdida de datos históricos (`ESC-004`). | S002-T5 (CA-3), S002-T8 (CA-3/CA-4), S002-T10 (CA-4), S002-T12. |
+| Tests existentes de Sprint 001 usan atributos legacy (`color`) sin `CategoryField`; una validación demasiado estricta los rompería. | Alto: regresión de suite previa. | S002-T5 (CA-4), riesgo R3. |
+| El login web actual exige en HTML las cadenas `max-width` y `width: 100%` y redirecciones 302; refactorizar la plantilla puede romper esos tests. | Medio: regresión de `tests/test_sprint001_tester.py`/`test_auth.py`. | S002-T7 (CA-1/CA-5). |
+| `docker compose up` sobre volumen existente o segundo arranque no debe duplicar admin ni fallar al aplicar migraciones ya aplicadas. | Medio: `ESC-011`/`RNF-007`. | S002-T2 (CA-1/CA-2/CA-3). |
+| Búsqueda `q` con `%texto%` sobre 50.000 filas puede superar 500 ms; los índices B-tree no ayudan a `ILIKE '%...%'`. | Medio: incumple `RNF-001`; ticket debe medir y optimizar (GIN trigram). | S002-T13 (CA-3/CA-4), S002-T1 (medición reproducible). |
+| La API y web deben aplicar las mismas reglas de permisos y validación; duplicar lógica entre ambas puede divergir. | Medio: errores inconsistentes o bypass de rol. | S002-T4/T5/T6 (servicios/helpers), S002-T8/T9/T10/T11 (reutilización), S002-T12. |
+| La suite `tests/test_mvp_e2e.py` no debe depender de Docker para correr en local, pero `ESC-009` y `ESC-011` sí requieren PostgreSQL real/Compose. | Medio: falsos verdes. | S002-T12 (CA-1/CA-2), S002-T1 (`scripts/test-postgres.sh`). |
+| No se implementa CSRF en los formularios web en este sprint (no está en la spec ni en hallazgos SEC previos); queda como endurecimiento posterior. | Bajo/Medio: riesgo de peticiones cruzadas con sesión activa. | Se anota como limitación conocida en `S002-T12` (resultados) y futura revisión de seguridad. |
+| `docs/seguridad.md` debe quedar sin hallazgos Críticos/Altos abiertos y sin secretos versionados. | Medio: requisito de cierre. | DOD-7, S002-T3, S002-T12. |
+
+## 5. Bitácora
+- 2026-12-29 · Restauración de `sprint.py`, reconstrucción/validación de `docs/postmortem-sprint001.md`, inspección de código y planificación del Sprint 002 con alcance Opción A aprobado por el usuario; creados `docs/backlog-sprint002.md`, `docs/documentacion-backlog-sprint002.md` y actualizado `docs/sprints.md`; siguiente: validar con `sprint.py mapa`/`revisar`, presentar resumen y esperar aprobación antes de desarrollar.
+
+## 6. Errores y bloqueos
+| Ticket | Qué falló | Qué se intentó | Estado |
+|---|---|---|---|
+| Planificación (entorno) | `python3 -m pytest -q` falla al autoloadear el plugin global `pytest-playwright` porque falta `greenlet`. | Se ejecutó con `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` y con `-p no:playwright`; resultado `155 passed, 2 skipped`. | Mitigado en plan; `S002-T1` lo fija en `pytest.ini` para no depender del entorno. |
+| Planificación (repositorio) | `.agent/sprint-planner/scripts/sprint.py` era un symlink roto a `/home/usuario/Descargas/...`; `postmortem.py` y `tickets.py` lo importan. | Se restauró desde git con `git checkout -- .agent/sprint-planner/scripts/sprint.py`; `sprint.py revisar` y `postmortem.py revisar` funcionan. | Resuelto. |
+| Planificación (documentación) | No existía `docs/postmortem-sprint001.md`; el cierre del Sprint 001 no tenía verificación formal ni DOD marcados. | Se reconstruyó el postmortem desde `docs/documentacion-backlog-sprint001.md`, `docs/resultados-pruebas-sprint001.md`, git y la ejecución de la suite; se validó con `postmortem.py revisar` (OK). Se añadieron flechas de comprobación al DOD del Sprint 001 sin cambiar su alcance. | Resuelto; pendiente de aprobación del usuario en el resumen de planificación si desea ajustes. |
+| Planificación (entorno) | No había contenedores corriendo y el admin de verificación del Sprint 001 quedó en el volumen `pgdata` creado manualmente. | `docker compose down` ya se había ejecutado; el Sprint 002 parte de planificación y `S002-T2` reemplaza el bootstrap manual por migraciones/entrypoint. | Registrado para la ejecución. |
+
+## 7. Registro de desarrollo por ticket
+Sin entradas todavía: el sprint está en planificación (pendiente de aprobación del usuario). Al desarrollar, cada ticket registrará aquí implementación, evidencia por criterio, pendientes y revisión según `contrato-tickets.md`.
+
+## 8. Guía de pruebas
+- **Comando único local (SQLite en memoria):** `python3 -m pytest -q` (tras `S002-T1`; `pytest.ini` desactiva el plugin global `playwright`). La suite base de Sprint 001 es `155 passed, 2 skipped`; los 2 omitidos requieren PostgreSQL.
+- **Suite sobre PostgreSQL real (incluye `ESC-009`):** `bash scripts/test-postgres.sh` (levanta `postgres:16-alpine` efímero, exporta `TEST_DATABASE_URL` y limpia al terminar). Debe terminar con exit 0 y 0 skipped.
+- **Arranque reproducible:** `docker compose up --build -d`; comprobar `curl -s http://127.0.0.1:5000/health` → `200 {"status":"ok"}`; login web en `/login` y login API `POST /api/v1/auth/login` con el admin de bootstrap (`ADMIN_EMAIL`/`ADMIN_PASSWORD` definidos en `.env`). Para probar volumen vacío usar un entorno de prueba (`docker compose down -v` solo en desarrollo).
+- **Carga:** `python3 scripts/load_test_items.py --base-url http://127.0.0.1:5000 --items 50000 --users 50 --requests 1000 --max-p95-ms 500` contra la app con PostgreSQL levantada; debe imprimir `p95_ms < 500` y salir 0.
+- **Áreas críticas:** autenticación/roles (401/302/403), validación de atributos dinámicos (5 tipos, requeridos, inactivos), stock y concurrencia (`ESC-006`/`ESC-009`), ciclo de vida de enseres e historial (`ESC-007`), baja lógica e historial (`ESC-008`), migraciones/bootstrap (`ESC-011`), y ausencia de borrado físico por GET (`ESC-010`).
+- **Casos manuales:** a 360px y 1280px recorrer `/login`, `/`, `/items/new` (con campos dinámicos de los 5 tipos), `/items/{id}`, `/items/{id}/movements` (mercancía con salida fallida y enser), `/admin/categories`, `/admin/locations` y `/admin/users`; confirmar ausencia de scroll horizontal y mensajes de error visibles.
+
+## 9. Cierre
+Pendiente de ejecución del Sprint 002. Al cerrar se registrarán: SP planificados/terminados, cambios de arquitectura, dependencias nuevas, despliegue, deuda generada/lecciones, verificación final con veredicto del DOD y referencia a `docs/postmortem-sprint002.md`.

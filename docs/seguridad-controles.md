@@ -23,3 +23,11 @@
 | posibles secretos actuales | OK | - |
 | posibles secretos en el historial | OK | - |
 | requirements.txt | OK | sin avisos conocidos |
+
+## 2026-12-29 22:02 · commit 461f28b
+| Control | Estado | Detalle (sin valores) |
+|--|--|--|
+| archivos sensibles versionados | OK | - |
+| posibles secretos actuales | OK | - |
+| posibles secretos en el historial | OK | - |
+| requirements.txt | OK | sin avisos conocidos |

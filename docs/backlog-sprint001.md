@@ -229,7 +229,7 @@
 - Verificación: suite completa → exit 0
 
 ## Definition of Done del sprint
-- [ ] DOD-1: Todos los tickets del Sprint 001 (S001-T1 a S001-T9) están completados y sus grupos cerrados.
-- [ ] DOD-2: La suite completa (`python3 -m pytest -p no:playwright -q`) pasa sin fallos en local (SQLite) y con `TEST_DATABASE_URL` sobre PostgreSQL 16 (`ESC-009` incluido).
-- [ ] DOD-3: No existen credenciales hardcodeadas ni rutas de borrado físico por `GET`, y `docs/arquitectura.md` está sincronizado con los componentes implementados.
-- [ ] DOD-4: El despliegue en contenedor (`docker compose up -d --build`) arranca saludable con `GET /health` → `200 {"status":"ok"}`.
+- [ ] DOD-1: Todos los tickets del Sprint 001 (S001-T1 a S001-T9) están completados y sus grupos cerrados → revisión de `docs/backlog-sprint001.md`: todos en ✅ y grupos cerrados.
+- [ ] DOD-2: La suite completa (`python3 -m pytest -p no:playwright -q`) pasa sin fallos en local (SQLite) y con `TEST_DATABASE_URL` sobre PostgreSQL 16 (`ESC-009` incluido) → ejecución de la suite: exit 0 y evidencia en `docs/resultados-pruebas-sprint001.md`.
+- [ ] DOD-3: No existen credenciales hardcodeadas ni rutas de borrado físico por `GET`, y `docs/arquitectura.md` está sincronizado con los componentes implementados → `git grep` sin secretos/rutas de borrado y revisión de `docs/arquitectura.md`.
+- [ ] DOD-4: El despliegue en contenedor (`docker compose up -d --build`) arranca saludable con `GET /health` → `200 {"status":"ok"}` → `curl http://127.0.0.1:5000/health` devuelve 200 con `{"status":"ok"}`.
