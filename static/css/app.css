@@ -1,0 +1,157 @@
+/* Layout base responsivo sin dependencias externas (RNF-006). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+.container {
+  width: 100%;
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.site-header {
+  border-bottom: 1px solid #ddd;
+}
+
+.nav-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.brand {
+  font-weight: 700;
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.nav-links a {
+  text-decoration: none;
+}
+
+.nav-user {
+  margin-left: auto;
+}
+
+.logout-form {
+  margin: 0;
+}
+
+.logout-form button {
+  padding: 0.35rem 0.75rem;
+}
+
+.card {
+  width: 100%;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+}
+
+/* Las tablas anchas se desplazan dentro de su contenedor, no la p\u00e1gina. */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.stat-list {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.filter-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+.filter-form input,
+.filter-form select {
+  width: 100%;
+  padding: 0.4rem;
+}
+
+.filter-form button {
+  padding: 0.5rem 1rem;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.pagination a {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #ccc;
+  text-decoration: none;
+}
+
+.pagination a.current {
+  font-weight: 700;
+  border-color: #333;
+}
+
+.error {
+  color: #a10;
+}
+
+@media (max-width: 480px) {
+  .nav-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nav-user {
+    margin-left: 0;
+  }
+
+  .filter-form label {
+    min-width: 100%;
+  }
+}

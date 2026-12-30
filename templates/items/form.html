@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if item else 'Nuevo' }} artículo · HootsiTP{% endblock %}
+{% block content %}
+<h1>{{ 'Editar artículo' if item else 'Nuevo artículo' }}</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if not item %}<form method="get" action="{{ url_for('web.web_items.item_new') }}"><label>Categoría<select name="category_id" required><option value="">Selecciona</option>{% for choice in categories %}<option value="{{ choice.id }}" {% if category and category.id == choice.id %}selected{% endif %}>{{ choice.name }} ({{ choice.kind }})</option>{% endfor %}</select></label><button type="submit">Elegir categoría</button></form>{% endif %}
+{% if category %}<form method="post" class="card">
+  {% if item %}<p>Categoría: {{ category.name }} ({{ category.kind }})</p>{% else %}<input type="hidden" name="category_id" value="{{ category.id }}">{% endif %}
+  <label>Nombre<input name="name" maxlength="160" required value="{{ values.get('name', '') }}"></label>
+  <label>Precio<input name="price" type="number" min="0" step="0.01" required value="{{ values.get('price', '0') }}"></label>
+  <label>Número de serie<input name="serial_number" maxlength="120" value="{{ values.get('serial_number', '') }}"></label>
+  <label>Fabricante<input name="manufacturer" maxlength="120" value="{{ values.get('manufacturer', '') }}"></label>
+  <label>Descripción<textarea name="description">{{ values.get('description', '') }}</textarea></label>
+  <label>Ubicación<select name="location_id"><option value="">Sin ubicación</option>{% for location in locations %}<option value="{{ location.id }}" {% if values.get('location_id') == location.id|string %}selected{% endif %}>{{ location.name }}</option>{% endfor %}</select></label>
+  <label>Responsable<select name="responsible_id"><option value="">Sin responsable</option>{% for user in users %}<option value="{{ user.id }}" {% if values.get('responsible_id') == user.id|string %}selected{% endif %}>{{ user.name }}</option>{% endfor %}</select></label>
+  <h2>Atributos</h2>
+  {% for field in fields %}{% set key = 'attribute:' ~ field.key %}<label>{{ field.label }}{% if field.required %} *{% endif %}
+    {% if field.type == 'boolean' %}<input type="checkbox" name="{{ key }}" value="true" {% if attributes.get(key, item.attributes.get(field.key) if item else '') in (true, 'true', 'on', '1') %}checked{% endif %} {% if field.required %}required{% endif %}>
+    {% elif field.type == 'select' %}<select name="{{ key }}" {% if field.required %}required{% endif %}><option value="">Selecciona</option>{% for option in field.options or [] %}<option value="{{ option }}" {% if attributes.get(key, item.attributes.get(field.key) if item else '') == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+    {% else %}<input name="{{ key }}" type="{{ 'number' if field.type == 'number' else ('date' if field.type == 'date' else 'text') }}" {% if field.type == 'number' %}step="any"{% endif %} value="{{ attributes.get(key, item.attributes.get(field.key) if item else '') }}" {% if field.required %}required{% endif %}>{% endif %}
+  </label>{% endfor %}
+  <button type="submit">Guardar</button>
+</form>{% endif %}
+{% endblock %}

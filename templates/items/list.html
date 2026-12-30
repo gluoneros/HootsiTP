@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Artículos · HootsiTP{% endblock %}
+{% block content %}
+<h1>Artículos</h1>
+<p><a href="{{ url_for('web.web_items.item_new') }}">Crear artículo</a></p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form class="filter-form" method="get">
+  <label>Tipo<select name="kind"><option value="">Todos</option><option value="mercancia" {% if filters.get('kind') == 'mercancia' %}selected{% endif %}>Mercancía</option><option value="enser" {% if filters.get('kind') == 'enser' %}selected{% endif %}>Enser</option></select></label>
+  <label>Categoría<select name="category_id"><option value="">Todas</option>{% for category in categories %}<option value="{{ category.id }}" {% if filters.get('category_id') == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+  <label>Ubicación<select name="location_id"><option value="">Todas</option>{% for location in locations %}<option value="{{ location.id }}" {% if filters.get('location_id') == location.id|string %}selected{% endif %}>{{ location.name }}</option>{% endfor %}</select></label>
+  <label>Estado<input name="status" value="{{ filters.get('status', '') }}"></label>
+  <label>Buscar<input name="q" value="{{ filters.get('q', '') }}"></label>
+  <label>Activos<select name="active"><option value="true" {% if filters.get('active', 'true') == 'true' %}selected{% endif %}>Sí</option><option value="false" {% if filters.get('active') == 'false' %}selected{% endif %}>No</option></select></label>
+  <input type="hidden" name="page_size" value="{{ filters.get('page_size', 25) }}"><button type="submit">Filtrar</button>
+</form>
+<p>Total: {{ total }}</p>
+<div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Categoría</th><th>Ubicación</th><th>Estado</th><th>Stock</th><th>Activo</th></tr></thead><tbody>
+{% for item in items %}<tr><td><a href="{{ url_for('web.web_items.item_detail', item_id=item.id) }}">{{ item.name }}</a></td><td>{{ item.category.kind }}</td><td>{{ item.category.name }}</td><td>{{ item.location.name if item.location else '—' }}</td><td>{{ item.status or '—' }}</td><td>{{ item.stock }}</td><td>{{ 'Sí' if item.active else 'No' }}</td></tr>{% else %}<tr><td colspan="7">Sin artículos</td></tr>{% endfor %}
+</tbody></table></div>
+{% if pages|length > 1 %}<nav class="pagination" aria-label="Paginación">{% for entry in pages %}<a class="{% if entry.page == page %}current{% endif %}" href="?{{ entry.query }}">{{ entry.page }}</a>{% endfor %}</nav>{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}HootsiTP{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <span class="brand">HootsiTP</span>
+        <nav class="nav-links" aria-label="Principal">
+          <a href="{{ url_for('web.web_views.dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('web.web_items.items_list') }}">Art&iacute;culos</a>
+          {% if current_user and current_user.role == 'admin' %}
+            <a href="{{ url_for('web.web_views.admin_categories') }}">Admin</a>
+          {% endif %}
+        </nav>
+        {% if current_user %}
+          <span class="nav-user">{{ current_user.name }}</span>
+          <form class="logout-form" method="post" action="{{ url_for('web.web_auth.logout') }}">
+            <button type="submit">Cerrar sesi&oacute;n</button>
+          </form>
+        {% endif %}
+      </div>
+    </header>
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

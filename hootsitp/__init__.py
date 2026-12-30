@@ -9,7 +9,8 @@ from .extensions import db
 
 
 def create_app(config_override: dict | None = None) -> Flask:
-    app = Flask(__name__, template_folder="../templates")
+    # Templates and static assets live at the repo root, next to the package.
+    app = Flask(__name__, template_folder="../templates", static_folder="../static")
     app.config.from_object(TestingConfig if os.environ.get("TESTING", "").lower() in {"1", "true", "yes"} else Config)
     Config.load_environment(app)
     if config_override:

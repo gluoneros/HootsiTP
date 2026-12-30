@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Movimientos de {{ item.name }} · HootsiTP{% endblock %}
+{% block content %}
+<h1>Movimientos: {{ item.name }}</h1>
+<p><a href="{{ url_for('web.web_items.item_detail', item_id=item.id) }}">Volver al artículo</a></p>
+<p>Stock: {{ item.stock }}{% if item.category.kind == 'enser' %} · Estado: {{ item.status or '—' }} · Activo: {{ 'Sí' if item.active else 'No' }}{% endif %}</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="{{ 'error' if category == 'error' else 'success' }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if item.active %}
+<form method="post" class="card">
+  {% if item.category.kind == 'mercancia' %}
+    <label>Movimiento<select name="type" required><option value="in" {% if values.get('type') == 'in' %}selected{% endif %}>Entrada</option><option value="out" {% if values.get('type') == 'out' %}selected{% endif %}>Salida</option></select></label>
+    <label>Cantidad<input name="quantity" type="number" min="1" step="1" required value="{{ values.get('quantity', '') }}"></label>
+  {% else %}
+    <label>Evento<select name="event" required><option value="">Selecciona</option>{% for event, label in [('estado', 'Cambio de estado'), ('reasignacion', 'Reasignación'), ('baja', 'Baja')] %}<option value="{{ event }}" {% if values.get('event') == event %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Estado<select name="status"><option value="">Sin cambio</option>{% for status, label in [('activo', 'Activo'), ('desgastado', 'Desgastado'), ('de_baja', 'De baja')] %}<option value="{{ status }}" {% if values.get('status') == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Responsable<select name="responsible_id"><option value="">Sin cambio</option>{% for user in users %}<option value="{{ user.id }}" {% if values.get('responsible_id') == user.id|string %}selected{% endif %}>{{ user.name }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <label>Ubicación<select name="location_id" {% if item.category.kind == 'mercancia' %}required{% endif %}><option value="">{% if item.category.kind == 'mercancia' %}Selecciona{% else %}Sin cambio{% endif %}</option>{% for location in locations %}<option value="{{ location.id }}" {% if values.get('location_id') == location.id|string %}selected{% endif %}>{{ location.name }}</option>{% endfor %}</select></label>
+  <label>Motivo<textarea name="reason" required>{{ values.get('reason', '') }}</textarea></label>
+  <button type="submit">Registrar movimiento</button>
+</form>
+{% else %}<p>El artículo está dado de baja. El historial se conserva.</p>{% endif %}
+<h2>Historial cronológico</h2>
+<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Tipo/evento</th><th>Cantidad/estado</th><th>Usuario</th><th>Ubicación</th><th>Responsable</th><th>Motivo</th></tr></thead><tbody>
+{% for movement in movements %}<tr><td>{{ movement.created_at }}</td><td>{{ movement.type or movement.event or '—' }}</td><td>{% if movement.quantity is not none %}{{ movement.quantity }}{% else %}{{ movement.status or '—' }}{% endif %}</td><td>{{ movement.user.name }}</td><td>{{ movement.location.name if movement.location else '—' }}</td><td>{{ movement.responsible.name if movement.responsible else '—' }}</td><td>{{ movement.reason or '—' }}</td></tr>{% else %}<tr><td colspan="7">Sin movimientos</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

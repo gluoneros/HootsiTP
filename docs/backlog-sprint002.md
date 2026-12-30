@@ -2,14 +2,14 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**6/13 tickets · 23/56 SP**
+**10/13 tickets · 46/56 SP**
 
 - S002-G1 `████████` 3/3
 - S002-G2 `████████` 3/3
-- S002-G3 `░░░░░░░░` 0/3
-- S002-G4 `░░░░░░░░` 0/4
+- S002-G3 `████████` 3/3
+- S002-G4 `██░░░░░░` 1/4
 
-**Siguiente acción:** S002-T7 Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011) → 1. Crear `hootsitp/services/reports.py` con las consultas de resumen y filtrado reutilizando la consulta de `items.py`; escribir pruebas de agregados y filtros en `tests/test_web_dashboard.py`.
+**Siguiente acción:** S002-T10 Web de administración: categorías y atributos dinámicos (solo admin) → 1. Crear `hootsitp/web/admin_categories.py` con las rutas admin, parseo de formularios y reutilización de validadores de T4; mapear errores a códigos `400`/`404`/`409` con mensajes en español.
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -183,9 +183,9 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S002-T7 | Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011) | 5 | S002-T3 | ⏳ |
-| S002-T8 | Web de artículos: listado, alta, detalle, edición y baja lógica con atributos dinámicos | 8 | S002-T5, S002-T7 | ⬜ |
-| S002-T9 | Web de movimientos: mercancía y enseres con errores visibles | 5 | S002-T6, S002-T8 | ⬜ |
+| S002-T7 | Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011) | 5 | S002-T3 | ✅ |
+| S002-T8 | Web de artículos: listado, alta, detalle, edición y baja lógica con atributos dinámicos | 8 | S002-T5, S002-T7 | ✅ |
+| S002-T9 | Web de movimientos: mercancía y enseres con errores visibles | 5 | S002-T6, S002-T8 | ✅ |
 
 **Criterios de Aceptación del Grupo:**
 - [ ] Un usuario sin sesión que abre cualquier pantalla web protegida es redirigido a `/login`, y tras iniciar sesión llega a `/`.
@@ -199,17 +199,17 @@
 - Interfaces: recibe `db`, `Item`, `Category`, `Location`, `login_required`, `get_current_user`, y el filtrado/paginación existentes; entrega rutas `GET /` y `GET/POST /login`, `POST /logout`, y `build_dashboard_context(args: dict) -> dict` en `hootsitp/services/reports.py`.
 - TDD: sí
 - Criterios de aceptación:
-  - [ ] [CA-1] Sin sesión, `GET /`, `/items`, `/items/new`, `/items/1`, `/items/1/movements` y `/admin/*` responden `302` a `/login` (API `/api/v1/items` sigue `401`, `ESC-001`); el login web válido redirige a `/` o a un `next` local seguro (ruta que empieza por `/` y no `//`), credenciales inválidas re-renderizan con mensaje "inválidos", y `POST /logout` limpia la sesión y redirige a `/login`; el login conserva `viewport`, `max-width` y `width: 100%` exigidos por tests previos.
-  - [ ] [CA-2] `build_dashboard_context` calcula: totales por categoría (`name`, `kind`, nº de artículos activos y suma de `stock` de mercancía), conteo de enseres activos agrupados por estado (`activo`, `desgastado`, `de_baja`) y por ubicación (incluye `Sin ubicación` para nulos), y listado de artículos activos filtrado por `kind`, `category_id`, `location_id`, `status`, `q` (búsqueda en `name`/`serial_number`/`manufacturer`) y `active` (default `true`), paginado de 25 con `total`, `page`, `page_size`; valores inválidos de filtro devuelven `400` visible.
-  - [ ] [CA-3] El dashboard renderiza el resumen y el listado con enlaces de paginación que conservan los filtros, escapa el contenido de usuario (Jinja autoescape) y distingue `mercancia`/`enser`; los filtros aplicados no alteran los totales globales del resumen.
-  - [ ] [CA-4] `base.html` y `static/css/app.css` son responsivos sin CDN obligatorio: `viewport`, `box-sizing: border-box`, contenedores `max-width`/`width: 100%`, media query para móvil, tablas con desplazamiento interno controlado y navegación que se adapta a 360px y 1280px sin desbordamiento horizontal de la página.
-  - [ ] [CA-5] Las pruebas de `tests/test_auth.py` y `tests/test_sprint001_tester.py` de login/logout siguen pasando; `tests/test_web_dashboard.py` cubre redirecciones, login/logout, resumen con datos reales, filtros, paginación, `ESC-001` y `400`.
+  - [x] [CA-1] Sin sesión, `GET /`, `/items`, `/items/new`, `/items/1`, `/items/1/movements` y `/admin/*` responden `302` a `/login` (API `/api/v1/items` sigue `401`, `ESC-001`); el login web válido redirige a `/` o a un `next` local seguro (ruta que empieza por `/` y no `//`), credenciales inválidas re-renderizan con mensaje "inválidos", y `POST /logout` limpia la sesión y redirige a `/login`; el login conserva `viewport`, `max-width` y `width: 100%` exigidos por tests previos.
+  - [x] [CA-2] `build_dashboard_context` calcula: totales por categoría (`name`, `kind`, nº de artículos activos y suma de `stock` de mercancía), conteo de enseres activos agrupados por estado (`activo`, `desgastado`, `de_baja`) y por ubicación (incluye `Sin ubicación` para nulos), y listado de artículos activos filtrado por `kind`, `category_id`, `location_id`, `status`, `q` (búsqueda en `name`/`serial_number`/`manufacturer`) y `active` (default `true`), paginado de 25 con `total`, `page`, `page_size`; valores inválidos de filtro devuelven `400` visible.
+  - [x] [CA-3] El dashboard renderiza el resumen y el listado con enlaces de paginación que conservan los filtros, escapa el contenido de usuario (Jinja autoescape) y distingue `mercancia`/`enser`; los filtros aplicados no alteran los totales globales del resumen.
+  - [x] [CA-4] `base.html` y `static/css/app.css` son responsivos sin CDN obligatorio: `viewport`, `box-sizing: border-box`, contenedores `max-width`/`width: 100%`, media query para móvil, tablas con desplazamiento interno controlado y navegación que se adapta a 360px y 1280px sin desbordamiento horizontal de la página.
+  - [x] [CA-5] Las pruebas de `tests/test_auth.py` y `tests/test_sprint001_tester.py` de login/logout siguen pasando; `tests/test_web_dashboard.py` cubre redirecciones, login/logout, resumen con datos reales, filtros, paginación, `ESC-001` y `400`.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/services/reports.py` con las consultas de resumen y filtrado reutilizando la consulta de `items.py`; escribir pruebas de agregados y filtros en `tests/test_web_dashboard.py`.
-  - [ ] 2. Crear `templates/base.html`, `templates/dashboard.html` y `static/css/app.css` con layout responsivo y navegación (dashboard, artículos, admin si es admin, usuario y logout).
-  - [ ] 3. Crear `hootsitp/web/views.py` y registrar el blueprint en `hootsitp/web/__init__.py`; actualizar `hootsitp/web/auth.py` para redirigir a `/` con `next` seguro y `templates/login.html` para conservar el estilo/atributos existentes.
-  - [ ] 4. Completar `tests/test_web_dashboard.py` (302 sin sesión, login válido/ inválido, resumen exacto, filtros/paginación, 400) y actualizar `docs/arquitectura.md`.
-  - [ ] 5. Ejecutar `python3 -m pytest tests/test_web_dashboard.py tests/test_auth.py -q` y la suite completa; registrar evidencia.
+  - [x] 1. Crear `hootsitp/services/reports.py` con las consultas de resumen y filtrado reutilizando la consulta de `items.py`; escribir pruebas de agregados y filtros en `tests/test_web_dashboard.py`.
+  - [x] 2. Crear `templates/base.html`, `templates/dashboard.html` y `static/css/app.css` con layout responsivo y navegación (dashboard, artículos, admin si es admin, usuario y logout).
+  - [x] 3. Crear `hootsitp/web/views.py` y registrar el blueprint en `hootsitp/web/__init__.py`; actualizar `hootsitp/web/auth.py` para redirigir a `/` con `next` seguro y `templates/login.html` para conservar el estilo/atributos existentes.
+  - [x] 4. Completar `tests/test_web_dashboard.py` (302 sin sesión, login válido/ inválido, resumen exacto, filtros/paginación, 400) y actualizar `docs/arquitectura.md`.
+  - [x] 5. Ejecutar `python3 -m pytest tests/test_web_dashboard.py tests/test_auth.py -q` y la suite completa; registrar evidencia.
 - Verificación: `python3 -m pytest tests/test_web_dashboard.py tests/test_auth.py -q` → exit 0; `python3 -m pytest -q` → exit 0; comprobación visual de `/` y `/login` a 360px/1280px sin scroll horizontal.
 
 ### [S002-T8] Web de artículos: listado, alta, detalle, edición y baja lógica con atributos dinámicos
@@ -218,17 +218,17 @@
 - Archivos: crear `hootsitp/web/items.py` · crear `templates/items/list.html` · crear `templates/items/form.html` · crear `templates/items/detail.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_items.py`
 - Interfaces: recibe `db`, `Item`, `Category`, `Location`, `User`, `Movement`, `login_required`, `get_current_user`, `validate_item_attributes` (S002-T5) y `serialize_item` (S002-T8 no requiere API); entrega rutas `GET /items`, `GET/POST /items/new`, `GET /items/<int:item_id>`, `POST /items/<int:item_id>` y `POST /items/<int:item_id>/deactivate`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `GET /items` requiere sesión (302 a login si no), lista artículos activos por defecto (opcional `active=false` para ver inactivos), soporta `kind`, `category_id`, `location_id`, `status`, `q`, `page` y `page_size=25`, muestra total y paginación conservando filtros, y marca los artículos inactivos cuando se consultan; filtros inválidos devuelven `400`.
-  - [ ] [CA-2] `GET /items/new` muestra los campos base (`name`, `price`, `serial_number`, `manufacturer`, `description`, `category_id`, `location_id`, `responsible_id`) y, si se elige una categoría (`?category_id=<id>` o selector), renderiza inputs para los atributos dinámicos activos de esa categoría: `text` (texto), `number` (number paso decimal), `date` (date), `boolean` (checkbox) y `select` (select con `options`); los campos inactivos no aparecen en el formulario (`ESC-004`) y los requeridos llevan `required`; `POST /items/new` crea el artículo reutilizando las validaciones de API (`400` con mensaje visible y valores conservados si falla; `201`/redirección al detalle si crea; stock 0, enser `status=activo`).
-  - [ ] [CA-3] `GET /items/<id>` muestra datos base, categoría, ubicación, responsable, stock/estado, `active`, todos los atributos guardados incluyendo los de campos inactivos con su etiqueta o clave (`ESC-004`), el historial de movimientos con usuario/fecha/motivo y enlaces a edición y movimientos; un artículo inactivo sigue accesible (no `404`, `ESC-008`) y un id inexistente devuelve `404`.
-  - [ ] [CA-4] `POST /items/<id>` actualiza campos base editables y atributos (conservando inactivos, sin permitir cambiar `stock`, `status` por formulario ni `category_id`/`kind`), muestra errores `400`/`409` visibles sin perder lo introducido y redirige al detalle al éxito; `POST /items/<id>/deactivate` marca `active=false` lógicamente conservando el historial (`ESC-008`), sin rutas de borrado físico (`GET /delete/...` sigue `404`/`405`, `ESC-010`).
-  - [ ] [CA-5] Las plantillas extienden `base.html`, escapan datos, son responsivas a 360px/1280px y `tests/test_web_items.py` cubre listado/filtros/paginación, alta con los 5 tipos, errores de validación, `ESC-003` (requerido `ram_gb` numérico en web), `ESC-004` (campo inactivo oculto en alta y visible en detalle) y `ESC-008` (baja lógica conserva detalle e historial).
+  - [x] [CA-1] `GET /items` requiere sesión (302 a login si no), lista artículos activos por defecto (opcional `active=false` para ver inactivos), soporta `kind`, `category_id`, `location_id`, `status`, `q`, `page` y `page_size=25`, muestra total y paginación conservando filtros, y marca los artículos inactivos cuando se consultan; filtros inválidos devuelven `400`.
+  - [x] [CA-2] `GET /items/new` muestra los campos base (`name`, `price`, `serial_number`, `manufacturer`, `description`, `category_id`, `location_id`, `responsible_id`) y, si se elige una categoría (`?category_id=<id>` o selector), renderiza inputs para los atributos dinámicos activos de esa categoría: `text` (texto), `number` (number paso decimal), `date` (date), `boolean` (checkbox) y `select` (select con `options`); los campos inactivos no aparecen en el formulario (`ESC-004`) y los requeridos llevan `required`; `POST /items/new` crea el artículo reutilizando las validaciones de API (`400` con mensaje visible y valores conservados si falla; `201`/redirección al detalle si crea; stock 0, enser `status=activo`).
+  - [x] [CA-3] `GET /items/<id>` muestra datos base, categoría, ubicación, responsable, stock/estado, `active`, todos los atributos guardados incluyendo los de campos inactivos con su etiqueta o clave (`ESC-004`), el historial de movimientos con usuario/fecha/motivo y enlaces a edición y movimientos; un artículo inactivo sigue accesible (no `404`, `ESC-008`) y un id inexistente devuelve `404`.
+  - [x] [CA-4] `POST /items/<id>` actualiza campos base editables y atributos (conservando inactivos, sin permitir cambiar `stock`, `status` por formulario ni `category_id`/`kind`), muestra errores `400`/`409` visibles sin perder lo introducido y redirige al detalle al éxito; `POST /items/<id>/deactivate` marca `active=false` lógicamente conservando el historial (`ESC-008`), sin rutas de borrado físico (`GET /delete/...` sigue `404`/`405`, `ESC-010`).
+  - [x] [CA-5] Las plantillas extienden `base.html`, escapan datos, son responsivas a 360px/1280px y `tests/test_web_items.py` cubre listado/filtros/paginación, alta con los 5 tipos, errores de validación, `ESC-003` (requerido `ram_gb` numérico en web), `ESC-004` (campo inactivo oculto en alta y visible en detalle) y `ESC-008` (baja lógica conserva detalle e historial).
 - Pasos:
-  - [ ] 1. Crear `hootsitp/web/items.py` con rutas de listado, alta, detalle, edición y baja lógica; helper para serializar opciones de campos y parsear formularios (`checkbox` ausente=false, número/decimal, fecha, select).
-  - [ ] 2. Crear `templates/items/list.html`, `form.html` y `detail.html` extendiendo `base.html`, con render condicional por tipo de atributo y bloque de historial.
-  - [ ] 3. Integrar `validate_item_attributes` y el manejo de errores (`ValueError`/`AttributeValidationError` → `400` visible) en alta/edición; asegurar que nunca se modifica stock/status por formulario.
-  - [ ] 4. Crear `tests/test_web_items.py` cubriendo CA-1 a CA-5 y ejecutar `python3 -m pytest tests/test_web_items.py -q` y la suite completa; actualizar `docs/arquitectura.md`.
-  - [ ] 5. Verificar manualmente en navegador a 360px y 1280px los flujos de alta, detalle, edición y baja; registrar evidencia.
+  - [x] 1. Crear `hootsitp/web/items.py` con rutas de listado, alta, detalle, edición y baja lógica; helper para serializar opciones de campos y parsear formularios (`checkbox` ausente=false, número/decimal, fecha, select).
+  - [x] 2. Crear `templates/items/list.html`, `form.html` y `detail.html` extendiendo `base.html`, con render condicional por tipo de atributo y bloque de historial.
+  - [x] 3. Integrar `validate_item_attributes` y el manejo de errores (`ValueError`/`AttributeValidationError` → `400` visible) en alta/edición; asegurar que nunca se modifica stock/status por formulario.
+  - [x] 4. Crear `tests/test_web_items.py` cubriendo CA-1 a CA-5 y ejecutar `python3 -m pytest tests/test_web_items.py -q` y la suite completa; actualizar `docs/arquitectura.md`.
+  - [x] 5. Verificar manualmente en navegador a 360px y 1280px los flujos de alta, detalle, edición y baja; registrar evidencia.
 - Verificación: `python3 -m pytest tests/test_web_items.py -q` → exit 0 (incluye `ESC-003`, `ESC-004`, `ESC-008` web); `python3 -m pytest -q` → exit 0.
 
 ### [S002-T9] Web de movimientos: mercancía y enseres con errores visibles
@@ -237,17 +237,17 @@
 - Archivos: crear `hootsitp/web/movements.py` · crear `templates/items/movements.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_movements.py`
 - Interfaces: recibe `db`, `Item`, `Location`, `User`, `Movement`, `login_required`, `get_current_user`, `register_merchandise_movement`, `InsufficientStockError` y `register_enser_movement` (S002-T6); entrega rutas `GET/POST /items/<int:item_id>/movements`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `GET /items/<id>/movements` sin sesión redirige a `/login`; ítem inexistente `404`; muestra historial cronológico con usuario, fecha, ubicación, motivo, tipo/cantidad o evento/estado, y un formulario adaptado al `kind`: mercancía (`type` in/out, `quantity`, `reason`, `location_id`) o enser (`event`, `status`, `location_id`, `responsible_id`, `reason`); las opciones de ubicaciones/responsables provienen de registros existentes y la maquetación es responsiva 360/1280.
-  - [ ] [CA-2] `POST /items/<id>/movements` de mercancía registra `in` 10 y luego `out` 4 dejando stock 6 y ambos movimientos visibles en el historial (`ESC-005` web); una salida de 10 sobre stock 6 responde `409` con mensaje visible "Stock insuficiente", no crea movimiento y conserva stock 6 (`ESC-006` web); `quantity` inválida, motivo vacío o ubicación inexistente muestran error `400` visible sin crear movimiento.
-  - [ ] [CA-3] `POST /items/<id>/movements` de enser con `event=estado`, `status=desgastado`, `location_id=Taller`, `reason="Falla de bisagra"` actualiza estado/ubicación y registra el evento visible en el historial (`ESC-007` web); `reasignacion` actualiza ubicación/responsable y `baja` deja `status=de_baja` y `active=false` conservando el historial; errores `400`/`404` se muestran en la página sin crear movimiento.
-  - [ ] [CA-4] Ambos roles (`admin` y `operador`) autenticados pueden registrar movimientos; tras un POST exitoso se redirige a la misma pantalla de movimientos (o al detalle en `baja` si se indica) con el historial actualizado; no hay borrado físico ni mutaciones por GET.
-  - [ ] [CA-5] `tests/test_web_movements.py` cubre CA-1 a CA-4, y las pruebas de API de movimientos siguen en verde; `docs/arquitectura.md` documenta las rutas y flujos web de movimientos.
+  - [x] [CA-1] `GET /items/<id>/movements` sin sesión redirige a `/login`; ítem inexistente `404`; muestra historial cronológico con usuario, fecha, ubicación, motivo, tipo/cantidad o evento/estado, y un formulario adaptado al `kind`: mercancía (`type` in/out, `quantity`, `reason`, `location_id`) o enser (`event`, `status`, `location_id`, `responsible_id`, `reason`); las opciones de ubicaciones/responsables provienen de registros existentes y la maquetación es responsiva 360/1280.
+  - [x] [CA-2] `POST /items/<id>/movements` de mercancía registra `in` 10 y luego `out` 4 dejando stock 6 y ambos movimientos visibles en el historial (`ESC-005` web); una salida de 10 sobre stock 6 responde `409` con mensaje visible "Stock insuficiente", no crea movimiento y conserva stock 6 (`ESC-006` web); `quantity` inválida, motivo vacío o ubicación inexistente muestran error `400` visible sin crear movimiento.
+  - [x] [CA-3] `POST /items/<id>/movements` de enser con `event=estado`, `status=desgastado`, `location_id=Taller`, `reason="Falla de bisagra"` actualiza estado/ubicación y registra el evento visible en el historial (`ESC-007` web); `reasignacion` actualiza ubicación/responsable y `baja` deja `status=de_baja` y `active=false` conservando el historial; errores `400`/`404` se muestran en la página sin crear movimiento.
+  - [x] [CA-4] Ambos roles (`admin` y `operador`) autenticados pueden registrar movimientos; tras un POST exitoso se redirige a la misma pantalla de movimientos (o al detalle en `baja` si se indica) con el historial actualizado; no hay borrado físico ni mutaciones por GET.
+  - [x] [CA-5] `tests/test_web_movements.py` cubre CA-1 a CA-4, y las pruebas de API de movimientos siguen en verde; `docs/arquitectura.md` documenta las rutas y flujos web de movimientos.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/web/movements.py` con GET/POST, parseo de formulario para ambos tipos, llamada a los servicios y mapeo de errores a `400`/`404`/`409` con mensajes visibles.
-  - [ ] 2. Crear `templates/items/movements.html` extendiendo `base.html` con historial, formulario condicional por `category.kind` y bloque de error/success.
-  - [ ] 3. Registrar el blueprint en `hootsitp/web/__init__.py` y enlazar desde el detalle de artículo (S002-T8).
-  - [ ] 4. Crear `tests/test_web_movements.py` cubriendo `ESC-005`, `ESC-006`, `ESC-007`, validaciones, roles y 404; ejecutar `python3 -m pytest tests/test_web_movements.py tests/test_api_movements.py -q` y la suite completa; actualizar `docs/arquitectura.md`.
-  - [ ] 5. Verificar manualmente a 360px y 1280px los flujos de movimiento y error; registrar evidencia.
+  - [x] 1. Crear `hootsitp/web/movements.py` con GET/POST, parseo de formulario para ambos tipos, llamada a los servicios y mapeo de errores a `400`/`404`/`409` con mensajes visibles.
+  - [x] 2. Crear `templates/items/movements.html` extendiendo `base.html` con historial, formulario condicional por `category.kind` y bloque de error/success.
+  - [x] 3. Registrar el blueprint en `hootsitp/web/__init__.py` y enlazar desde el detalle de artículo (S002-T8).
+  - [x] 4. Crear `tests/test_web_movements.py` cubriendo `ESC-005`, `ESC-006`, `ESC-007`, validaciones, roles y 404; ejecutar `python3 -m pytest tests/test_web_movements.py tests/test_api_movements.py -q` y la suite completa; actualizar `docs/arquitectura.md`.
+  - [x] 5. Verificar manualmente a 360px y 1280px los flujos de movimiento y error; registrar evidencia.
 - Verificación: `python3 -m pytest tests/test_web_movements.py tests/test_api_movements.py -q` → exit 0; `python3 -m pytest -q` → exit 0.
 
 ---
@@ -259,7 +259,7 @@
 | S002-T10 | Web de administración: categorías y atributos dinámicos (solo admin) | 5 | S002-T4, S002-T7 | ⬜ |
 | S002-T11 | Web de administración: ubicaciones y usuarios (solo admin) | 3 | S002-T7 | ⬜ |
 | S002-T12 | Suite E2E de escenarios MVP, verificación responsiva y resultados | 2 | S002-T8, S002-T9, S002-T10, S002-T11 | ⬜ |
-| S002-T13 | Prueba de carga RNF-001 (50.000 artículos, 50 usuarios) e índices de búsqueda | 5 | S002-T2, S002-T5, S002-T6 | ⬜ |
+| S002-T13 | Prueba de carga RNF-001 (50.000 artículos, 50 usuarios) e índices de búsqueda | 5 | S002-T2, S002-T5, S002-T6 | ✅ |
 
 **Criterios de Aceptación del Grupo:**
 - [ ] Un `admin` gestiona categorías, campos dinámicos, ubicaciones y usuarios desde la web; un `operador` recibe `403` y no puede mutar datos de administración.
@@ -326,16 +326,16 @@
 - Archivos: crear `scripts/load_test_items.py` · crear `migrations/versions/0002_item_search_indexes.py` (o siguiente revisión) · crear `tests/test_load_test_script.py`
 - Interfaces: recibe `create_app`, modelos y `DATABASE_URL` para sembrar; script CLI `python3 scripts/load_test_items.py --base-url URL --items 50000 --users 50 --requests 1000 --max-p95-ms 500` que imprime `n`, `p50_ms`, `p95_ms`, `max_ms` y devuelve exit 0 solo si p95 < umbral, exit 1 si lo supera y exit 2 ante error de configuración.
 - Criterios de aceptación:
-  - [ ] [CA-1] El script siembra 50.000 artículos activos (categorías y ubicaciones de prueba, con datos de búsqueda variados) y 50 usuarios activos en la base indicada por `DATABASE_URL`, de forma repetible y aislada con un prefijo/marcador de prueba; no requiere introducir credenciales de producción y no deja la app en estado inconsistente si falla.
-  - [ ] [CA-2] Autentica a los 50 usuarios contra la API (login real) y lanza al menos 1.000 peticiones `GET /api/v1/items?page=1&page_size=25` desde 50 hilos concurrentes; calcula percentiles con la fórmula documentada y falla con exit 1 si `p95_ms >= 500`.
-  - [ ] [CA-3] Existe una migración posterior a la inicial con índices orientados a las consultas de `GET /api/v1/items` (al menos un índice compuesto útil para filtros activos y búsqueda; si el dialecto es PostgreSQL añade índices GIN trigram con `pg_trgm` para `name`/`serial_number`/`manufacturer`), con `upgrade` y `downgrade` válidos y compatibles con SQLite en tests.
-  - [ ] [CA-4] La ejecución real contra PostgreSQL con 50.000 artículos y 50 usuarios concurrentes termina con exit 0 y p95 < 500 ms; el resultado (fecha, comando, n, p50, p95, max, entorno) queda en `docs/resultados-carga-sprint002.md`; si la primera medición falla, se optimiza dentro del ticket sin cambiar el contrato de la API y se repite.
-  - [ ] [CA-5] `tests/test_load_test_script.py` cubre el cálculo de percentiles, validación de argumentos/umbral y salida ante error sin necesitar la base de datos; `python3 -m pytest -q` y `bash scripts/test-postgres.sh` siguen en verde.
+  - [x] [CA-1] El script siembra 50.000 artículos activos (categorías y ubicaciones de prueba, con datos de búsqueda variados) y 50 usuarios activos en la base indicada por `DATABASE_URL`, de forma repetible y aislada con un prefijo/marcador de prueba; no requiere introducir credenciales de producción y no deja la app en estado inconsistente si falla.
+  - [x] [CA-2] Autentica a los 50 usuarios contra la API (login real) y lanza al menos 1.000 peticiones `GET /api/v1/items?page=1&page_size=25` desde 50 hilos concurrentes; calcula percentiles con la fórmula documentada y falla con exit 1 si `p95_ms >= 500`.
+  - [x] [CA-3] Existe una migración posterior a la inicial con índices orientados a las consultas de `GET /api/v1/items` (al menos un índice compuesto útil para filtros activos y búsqueda; si el dialecto es PostgreSQL añade índices GIN trigram con `pg_trgm` para `name`/`serial_number`/`manufacturer`), con `upgrade` y `downgrade` válidos y compatibles con SQLite en tests.
+  - [x] [CA-4] La ejecución real contra PostgreSQL con 50.000 artículos y 50 usuarios concurrentes termina con exit 0 y p95 < 500 ms; el resultado (fecha, comando, n, p50, p95, max, entorno) queda en `docs/resultados-carga-sprint002.md`; si la primera medición falla, se optimiza dentro del ticket sin cambiar el contrato de la API y se repite.
+  - [x] [CA-5] `tests/test_load_test_script.py` cubre el cálculo de percentiles, validación de argumentos/umbral y salida ante error sin necesitar la base de datos; `python3 -m pytest -q` y `bash scripts/test-postgres.sh` siguen en verde.
 - Pasos:
-  - [ ] 1. Crear `scripts/load_test_items.py` con funciones separadas para sembrar (SQLAlchemy bulk), autenticar (HTTP real), medir concurrencia (`ThreadPoolExecutor` + `urllib.request`/`http.client` con cookies), calcular percentiles y reportar; pruebas unitarias en `tests/test_load_test_script.py`.
-  - [ ] 2. Levantar la app con Docker/PostgreSQL, sembrar y ejecutar la medición base con `--items 50000 --users 50 --requests 1000 --max-p95-ms 500`; registrar la primera medición.
-  - [ ] 3. Según el resultado, añadir `migrations/versions/0002_item_search_indexes.py` (índices B-tree/GIN con `pg_trgm` condicionales por dialecto) y aplicar `flask --app wsgi db upgrade`; repetir la medición hasta obtener p95 < 500 ms.
-  - [ ] 4. Escribir `docs/resultados-carga-sprint002.md`, actualizar `docs/arquitectura.md` (índices y rendimiento) y ejecutar `python3 -m pytest tests/test_load_test_script.py -q`, `python3 -m pytest -q` y `bash scripts/test-postgres.sh`.
+  - [x] 1. Crear `scripts/load_test_items.py` con funciones separadas para sembrar (SQLAlchemy bulk), autenticar (HTTP real), medir concurrencia (`ThreadPoolExecutor` + `urllib.request`/`http.client` con cookies), calcular percentiles y reportar; pruebas unitarias en `tests/test_load_test_script.py`.
+  - [x] 2. Levantar la app con Docker/PostgreSQL, sembrar y ejecutar la medición base con `--items 50000 --users 50 --requests 1000 --max-p95-ms 500`; registrar la primera medición.
+  - [x] 3. Según el resultado, añadir `migrations/versions/0002_item_search_indexes.py` (índices B-tree/GIN con `pg_trgm` condicionales por dialecto) y aplicar `flask --app wsgi db upgrade`; repetir la medición hasta obtener p95 < 500 ms.
+  - [x] 4. Escribir `docs/resultados-carga-sprint002.md`, actualizar `docs/arquitectura.md` (índices y rendimiento) y ejecutar `python3 -m pytest tests/test_load_test_script.py -q`, `python3 -m pytest -q` y `bash scripts/test-postgres.sh`.
 - Verificación: `python3 -m pytest tests/test_load_test_script.py -q` → exit 0; `python3 scripts/load_test_items.py --base-url http://127.0.0.1:5000 --items 50000 --users 50 --requests 1000 --max-p95-ms 500` → exit 0 con `p95_ms < 500` registrado en `docs/resultados-carga-sprint002.md`; `python3 -m pytest -q` → exit 0.
 
 ---

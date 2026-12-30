@@ -1,10 +1,10 @@
 # Arquitectura: HootsiTP
-Modo: existente · Estado: sincronizado tras G2 del Sprint 002 · Fecha: 2026-12-29
+Modo: existente · Estado: sincronizado tras G3 del Sprint 002 · Fecha: 2026-12-29
 
 ## Resumen
 HootsiTP es un monolito modular en Flask + SQLAlchemy sobre PostgreSQL. La aplicación se crea con la factory `create_app()` en `hootsitp/__init__.py`, con modelos relacionales (`User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement`), autenticación/RBAC por sesión, API REST bajo `/api/v1`, vistas web con plantillas Jinja y despliegue Docker con `gunicorn` (`wsgi:app`). El esquema se versiona con Flask-Migrate/Alembic y el arranque Docker aplica migraciones y crea el administrador inicial desde variables de entorno antes de iniciar el servidor.
 
-El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y movimientos de mercancía). G1 del Sprint 002 añadió migraciones, bootstrap idempotente del admin, entrypoint Docker y el comando de pruebas PostgreSQL real; G2 incorporó la API de campos dinámicos por categoría, la validación de atributos en artículos y el ciclo de vida de enseres con historial. Los módulos del MVP pendientes se referencian en la tabla de componentes con su ticket del Sprint 002.
+El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y movimientos de mercancía). G1 del Sprint 002 añadió migraciones, bootstrap idempotente del admin, entrypoint Docker y el comando de pruebas PostgreSQL real; G2 incorporó la API de campos dinámicos por categoría, la validación de atributos en artículos y el ciclo de vida de enseres con historial; G3 añadió la base web responsiva, el login redirigido con `next` seguro, el dashboard con filtros/resumen, la gestión web de artículos con atributos dinámicos y la web de movimientos para mercancía y enseres. Los módulos del MVP pendientes se referencian en la tabla de componentes con su ticket del Sprint 002.
 
 ## Componentes
 | Componente | Responsabilidad | Ubicación | Depende de | Marca |
@@ -17,7 +17,7 @@ El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y m
 | Servicios de negocio | Movimientos de mercancía `in`/`out` y eventos de enser con bloqueo de fila (`with_for_update`), rollback por stock insuficiente y validación de motivo | `hootsitp/services/movements.py` | modelos, `db` | [verificado] |
 | Atributos dinámicos | Endpoints de campos por categoría (solo `admin`) y validación al crear/editar artículos, conservación de campos inactivos y claves legacy | `hootsitp/api/categories.py`, `hootsitp/services/attributes.py`, `hootsitp/api/items.py` | modelos, `CategoryField` | [verificado] |
 | Ciclo de vida de enseres | Eventos `estado`, `reasignacion`, `baja` e historial en movimientos con usuario, fecha y motivo | `hootsitp/services/movements.py`, `hootsitp/api/movements.py` | modelos, bloqueo de fila | [verificado] |
-| Web operativa | Layout responsivo propio, login redirigido a `/`, dashboard con filtros, artículos y movimientos | `hootsitp/web/`, `templates/`, `static/css/app.css`, `hootsitp/services/reports.py` | auth, servicios, modelos | [pendiente: S002-T7, S002-T8, S002-T9] |
+| Web operativa | Layout responsivo propio, login redirigido a `/` con `next` seguro, dashboard con resumen/filtros/paginación, listado/alta/detalle/edición/baja lógica de artículos con atributos dinámicos y movimientos web de mercancía/enseres con historial | `hootsitp/web/views.py`, `hootsitp/web/items.py`, `hootsitp/web/movements.py`, `hootsitp/services/reports.py`, `templates/base.html`, `templates/dashboard.html`, `templates/items/`, `static/css/app.css` | auth, servicios, modelos | [verificado] |
 | Administración web | Gestión de categorías/campos, ubicaciones y usuarios solo para `admin` | `hootsitp/web/admin_*.py`, `templates/admin/` | auth/RBAC, modelos | [pendiente: S002-T10, S002-T11] |
 | Contenedores y entrypoint | Imagen Python 3.12 en una etapa, `gunicorn` en `0.0.0.0:5000` con `wsgi:app`; entrypoint ejecuta `db upgrade` + `bootstrap-admin` + `exec "$@"`; PostgreSQL 16 con volumen `pgdata` | `Dockerfile`, `docker-entrypoint.sh`, `docker-compose.yml`, `.env.example`, `wsgi.py` | Flask-Migrate, PostgreSQL | [verificado] |
 | Pruebas y verificación | `pytest.ini` sin plugin Playwright, suite SQLite/PostgreSQL efímera (`scripts/test-postgres.sh`), E2E/responsive y carga | `tests/`, `scripts/`, `docs/resultados-*.md` | pytest, Docker | [parcial: E2E/responsive/carga pendientes S002-T12, S002-T13] |
@@ -61,12 +61,13 @@ flowchart LR
 5. **Ciclo de vida de enseres (`RF-008`, `RF-009`)** `[verificado]`:
    - `operador` o `admin` envía `{event, reason, ...}` a `POST /api/v1/items/<id>/movements` para artículos de categoría `enser`: `event` en `estado`, `reasignacion` o `baja`; campos desconocidos, `type`/`quantity` o eventos sobre mercancía devuelven `400`.
    - `register_enser_movement` bloquea la fila con `with_for_update()`: `estado` actualiza `status` (`activo`, `desgastado` o `de_baja`) y puede actualizar `location_id`/`responsible_id`; `reasignacion` exige ubicación y/o responsable y rechaza `status`; `baja` fija `status="de_baja"` y `active=false`. Cada evento crea un `Movement` con usuario, fecha, motivo, evento, estado y referencias, y `GET /api/v1/items/<id>/movements` devuelve el historial paginado.
-   - `[pendiente: S002-T9]` formulario e historial web de movimientos para mercancía y enseres.
+   - `[verificado]` `GET/POST /items/<id>/movements` (cualquier rol autenticado) muestra historial cronológico con usuario/fecha/ubicación/motivo/tipo-cantidad o evento-estado y un formulario adaptado: mercancía (`type`, `quantity`, `reason`, `location_id` obligatoria) y enser (`event`, `status`, `location_id`, `responsible_id`, `reason`). Reutiliza `register_merchandise_movement`/`register_enser_movement`; errores de validación se muestran con `400`, recurso inexistente/inactivo con `404`, stock insuficiente con `409` visible sin crear movimiento, y el POST exitoso redirige con `303` a la misma pantalla. Un ítem inactivo (`baja`) conserva su historial y oculta el formulario.
 6. **Interfaz web y dashboard (`RF-010`, `RF-011`, `RNF-006`)**:
-   - `[verificado]` `/login` y `POST /logout`; `GET /health` devuelve `{"status":"ok"}`.
-   - `[pendiente: S002-T7]` layout base responsivo, dashboard `/` con resumen por categoría/estado/ubicación, filtros y paginación.
-   - `[pendiente: S002-T8]` pantallas `/items`, `/items/new`, `/items/<id>` con atributos dinámicos activos, detalle histórico y baja lógica.
-   - `[pendiente: S002-T11]` administración web de ubicaciones y usuarios.
+   - `[verificado]` `/login`, `POST /logout` y `GET /health`; el login válido redirige a `/` o a un `next` local seguro (empieza por `/` y no por `//` ni `/\`), credenciales inválidas re-renderizan con mensaje visible y sin sesión las vistas protegidas redirigen a `/login`.
+   - `[verificado]` Layout `base.html` + `static/css/app.css` propio sin CDN: `viewport`, `box-sizing`, contenedores `max-width`/`width: 100%`, media query móvil y `.table-wrap` con scroll interno. El dashboard `/` usa `build_dashboard_context` (`hootsitp/services/reports.py`) con totales por categoría (artículos activos y stock de mercancía), enseres activos por estado (`activo`/`desgastado`/`de_baja`) y ubicación (incluye `Sin ubicacion`), filtros `kind`/`category_id`/`location_id`/`status`/`q`/`active`, paginación de 25 y `400` visible ante filtros inválidos; los totales no cambian con los filtros.
+   - `[verificado]` `/items` lista artículos activos (o inactivos con `active=false`) con filtros/paginación; `/items/new?category_id=<id>` renderiza campos base y solo atributos dinámicos activos por tipo (`text`, `number`, `date`, `boolean`, `select`), valida con `validate_item_attributes` y guarda con stock 0; `/items/<id>` muestra datos, atributos guardados (también históricos de campos inactivos) e historial; `/items/<id>/edit` y `POST /items/<id>` editan campos base/atributos sin permitir `stock`/`status`/`category_id`; `POST /items/<id>/deactivate` hace baja lógica conservando historial.
+   - `[pendiente: S002-T9]` formulario e historial web de movimientos para mercancía y enseres.
+   - `[pendiente: S002-T10/S002-T11]` administración web de categorías/campos, ubicaciones y usuarios (rutas `/admin/*` aún como placeholders protegidos).
 
 ## Datos
 - **Motor:** PostgreSQL 16 (Docker `postgres:16-alpine`, volumen `pgdata`), accedido con SQLAlchemy 2 y `psycopg2-binary`. Las pruebas locales pueden usar SQLite en memoria; la suite PostgreSQL usa un contenedor efímero mediante `bash scripts/test-postgres.sh`.
@@ -80,15 +81,15 @@ flowchart LR
 - **Sensibilidad:** `password_hash` es dato sensible y nunca se expone en respuestas HTML/API ni logs. Las credenciales de `.env` son locales y los ejemplos usan placeholders; no hay secretos versionados en el árbol actual.
 
 ## Interfaces
-- **Web actual:** `GET/POST /login`, `POST /logout`, `GET /health`.
-- **Web pendiente:** `/` y `/items*` (S002-T7, S002-T8, S002-T9); `/admin/categories` (S002-T10); `/admin/locations` y `/admin/users` (S002-T11).
+- **Web actual:** `GET/POST /login`, `POST /logout`, `GET /health`, `GET /` (dashboard), `GET /items`, `GET/POST /items/new`, `GET /items/<id>`, `GET/POST /items/<id>/edit` (GET) y `POST /items/<id>` (edición), `POST /items/<id>/deactivate`, `GET/POST /items/<id>/movements`; `/admin/*` existe como placeholder protegido hasta S002-T10/T11.
+- **Web pendiente:** `/admin/categories` (S002-T10); `/admin/locations` y `/admin/users` (S002-T11).
 - **API REST actual:** `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/users*`, `/api/v1/locations*`, `/api/v1/categories*` (incluye `POST/PATCH /api/v1/categories/<id>/fields`), `/api/v1/items*` (con validación de atributos) y `/api/v1/items/<id>/movements` (`GET` historial paginado; `POST` movimientos de mercancía o eventos de enser).
 - **API pendiente:** sin endpoints pendientes dentro del alcance MVP del Sprint 002.
 - **Errores:** JSON uniforme en `/api/*`; sin borrado físico por GET (`/delete/*` responde 404/405).
 
 ## Límites de confianza
 - **Entradas no confiables:** query strings, JSON de `/api/v1/*`, formularios HTML y credenciales.
-- **Validación:** activa para auth, usuarios, ubicaciones, categorías, campos dinámicos, atributos de artículos (incluidos tipos y campos inactivos), movimientos de mercancía y eventos de enser. Errores esperados usan códigos `400/401/403/404/409` con mensaje y `details` cuando aplica (por ejemplo `details.field` en atributos y campos).
+- **Validación:** activa para auth, usuarios, ubicaciones, categorías, campos dinámicos, atributos de artículos (incluidos tipos y campos inactivos), movimientos de mercancía y eventos de enser; los formularios web escapan datos con Jinja, conservan valores introducidos ante error y reutilizan los servicios de validación. Errores esperados usan códigos `400/401/403/404/409` con mensaje y `details` cuando aplica (por ejemplo `details.field` en atributos y campos).
 - **Secretos:** se leen de entorno/`.env` (`DATABASE_URL`, `SECRET_KEY`, `ADMIN_*`, `BCRYPT_LOG_ROUNDS`); `.env.example` contiene placeholders y `docker-compose.yml` no incrusta credenciales. El historial antiguo de `.env` sigue pendiente de confirmación del usuario y está fuera del Sprint 002.
 
 ## Decisiones
@@ -118,6 +119,10 @@ flowchart LR
 - **Decisión:** Los eventos `estado`, `reasignacion` y `baja` viven en `POST /api/v1/items/<id>/movements` y en `register_enser_movement`, con bloqueo `FOR UPDATE`; `estado` admite `activo`/`desgastado`/`de_baja` y puede actualizar ubicación/responsable; `reasignacion` exige ubicación y/o responsable y no admite `status`; `baja` fija `status="de_baja"` y `active=false`. Cada evento se registra como `Movement` con usuario, fecha y motivo.
 - **Alternativas:** Borrado físico o campos de estado mutados sin historial (descartados: incumplen `RF-009` y auditoría).
 - **Consecuencias:** El historial completo se consulta paginado en `GET /api/v1/items/<id>/movements`; la UI web de movimientos de enseres queda para S002-T9.
+
+### ADR-007: Interfaz web server-side con CSS propio y sin CDN obligatorio (aceptada — implementada en G3)
+- **Decisión:** Las vistas web son plantillas Jinja que extienden `base.html` y usan `static/css/app.css` servido desde la raíz (`static_folder="../static"` en `create_app`); no requieren CDN ni JavaScript para funcionar. El login redirige a `/` o a un `next` local seguro y las vistas protegidas usan `login_required`.
+- **Consecuencias:** La lógica de filtrado/paginación y validación se comparte con la API mediante `services/reports.py` y `services/attributes.py`; las rutas `/items/<id>/movements` y `/admin/*` mantienen placeholders protegidos hasta que lleguen S002-T9/T10/T11.
 
 ## Dudas
 - ¿Qué estrategia de backups/retención de PostgreSQL requiere la empresa? *(Pendiente fuera del MVP).*

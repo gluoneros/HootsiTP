@@ -7,9 +7,17 @@ from ..models import User
 bp = Blueprint("web_auth", __name__)
 
 
+def _safe_next(target: str | None) -> str:
+    # Only same-site absolute paths; `//` and `/\` are protocol-relative (open redirect).
+    if target and target.startswith("/") and not target.startswith("//") and not target.startswith("/\\"):
+        return target
+    return url_for("web.web_views.dashboard")
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     error = None
+    next_value = request.values.get("next", "")
     if request.method == "POST":
         email = request.form.get("email", "")
         password = request.form.get("password", "")
@@ -19,8 +27,8 @@ def login():
         else:
             session.clear()
             session["user_id"] = user.id
-            return redirect(url_for("health"))
-    return render_template("login.html", error=error)
+            return redirect(_safe_next(next_value))
+    return render_template("login.html", error=error, next=next_value)
 
 
 @bp.post("/logout")

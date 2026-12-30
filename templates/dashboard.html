@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · HootsiTP{% endblock %}
+{% block content %}
+  <h1>Dashboard</h1>
+
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+  <section class="card" aria-label="Resumen por categor&iacute;a">
+    <h2>Totales por categor&iacute;a</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Categor&iacute;a</th><th>Tipo</th><th>Art&iacute;culos activos</th><th>Stock</th></tr></thead>
+        <tbody>
+          {% for row in categories %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{{ row.kind }}</td>
+              <td>{{ row.items_count }}</td>
+              <td>{{ row.stock_total if row.kind == 'mercancia' else '&mdash;' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4">Sin categor&iacute;as con art&iacute;culos activos.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Enseres por estado y ubicaci&oacute;n">
+    <h2>Enseres activos por estado</h2>
+    <ul class="stat-list">
+      {% for row in enser_status %}<li>{{ row.status }}: {{ row.count }}</li>{% endfor %}
+    </ul>
+    <h2>Enseres activos por ubicaci&oacute;n</h2>
+    <ul class="stat-list">
+      {% for row in enser_locations %}<li>{{ row.location }}: {{ row.count }}</li>{% else %}<li>Sin datos</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="card" aria-label="Filtros">
+    <h2>Filtros</h2>
+    <form method="get" action="{{ url_for('web.web_views.dashboard') }}" class="filter-form">
+      <label>Tipo
+        <select name="kind">
+          <option value="" {% if filters.get('kind') in (None, '') %}selected{% endif %}>Todos</option>
+          <option value="mercancia" {% if filters.get('kind') == 'mercancia' %}selected{% endif %}>Mercanc&iacute;a</option>
+          <option value="enser" {% if filters.get('kind') == 'enser' %}selected{% endif %}>Enser</option>
+        </select>
+      </label>
+      <label>Categor&iacute;a <input type="number" name="category_id" min="1" value="{{ filters.get('category_id', '') }}"></label>
+      <label>Ubicaci&oacute;n <input type="number" name="location_id" min="1" value="{{ filters.get('location_id', '') }}"></label>
+      <label>Estado <input type="text" name="status" value="{{ filters.get('status', '') }}"></label>
+      <label>B&uacute;squeda <input type="text" name="q" value="{{ filters.get('q', '') }}"></label>
+      <label>Activos
+        <select name="active">
+          <option value="true" {% if filters.get('active', 'true') != 'false' %}selected{% endif %}>S&iacute;</option>
+          <option value="false" {% if filters.get('active') == 'false' %}selected{% endif %}>No</option>
+        </select>
+      </label>
+      <button type="submit">Filtrar</button>
+    </form>
+  </section>
+
+  <section class="card" aria-label="Listado de art&iacute;culos">
+    <h2>Art&iacute;culos ({{ total }})</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Categor&iacute;a</th><th>Ubicaci&oacute;n</th><th>Stock</th><th>Estado</th><th>Activo</th></tr></thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.name }}</td>
+              <td>{{ item.category.kind }}</td>
+              <td>{{ item.category.name }}</td>
+              <td>{{ item.location.name if item.location else 'Sin ubicaci&oacute;n' }}</td>
+              <td>{{ item.stock }}</td>
+              <td>{{ item.status or '&mdash;' }}</td>
+              <td>{{ 's&iacute;' if item.active else 'no' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8">Sin resultados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages|length > 1 %}
+      <nav class="pagination" aria-label="P&aacute;ginas">
+        {% for link in pages %}
+          <a class="{% if link.page == page %}current{% endif %}" href="?{{ link.query }}">{{ link.page }}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

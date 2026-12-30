@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} · HootsiTP{% endblock %}
+{% block content %}
+<h1>{{ item.name }}</h1>
+<p><a href="{{ url_for('web.web_items.item_edit_form', item_id=item.id) }}">Editar</a> · <a href="{{ url_for('web.web_movements.item_movements', item_id=item.id) }}">Movimientos</a></p>
+{% if not item.active %}<p class="error">Artículo inactivo</p>{% endif %}
+<dl><dt>Categoría</dt><dd>{{ item.category.name }} ({{ item.category.kind }})</dd><dt>Precio</dt><dd>{{ item.price }}</dd><dt>Número de serie</dt><dd>{{ item.serial_number or '—' }}</dd><dt>Fabricante</dt><dd>{{ item.manufacturer or '—' }}</dd><dt>Descripción</dt><dd>{{ item.description or '—' }}</dd><dt>Ubicación</dt><dd>{{ item.location.name if item.location else '—' }}</dd><dt>Responsable</dt><dd>{{ item.responsible.name if item.responsible else '—' }}</dd><dt>Stock</dt><dd>{{ item.stock }}</dd><dt>Estado</dt><dd>{{ item.status or '—' }}</dd><dt>Activo</dt><dd>{{ 'Sí' if item.active else 'No' }}</dd></dl>
+<h2>Atributos</h2><dl>{% for row in attributes %}<dt>{{ row.label }} <small>({{ row.key }})</small></dt><dd>{{ row.value }}</dd>{% else %}<dd>Sin atributos</dd>{% endfor %}</dl>
+<h2>Historial de movimientos</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Tipo/evento</th><th>Usuario</th><th>Motivo</th><th>Ubicación</th></tr></thead><tbody>{% for movement in movements %}<tr><td>{{ movement.created_at }}</td><td>{{ movement.type or movement.event or '—' }}</td><td>{{ movement.user.name }}</td><td>{{ movement.reason or '—' }}</td><td>{{ movement.location.name if movement.location else '—' }}</td></tr>{% else %}<tr><td colspan="5">Sin movimientos</td></tr>{% endfor %}</tbody></table></div>
+{% if item.active %}<form method="post" action="{{ url_for('web.web_items.item_deactivate', item_id=item.id) }}"><button type="submit">Dar de baja</button></form>{% endif %}
+{% endblock %}
