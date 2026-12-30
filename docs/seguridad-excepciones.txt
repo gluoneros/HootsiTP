@@ -1,0 +1,113 @@
+# Excepciones aprobadas por el usuario: "clave — razón"
+
+templates/login.html:25 — falso positivo: atributo HTML password, no es un secreto
+tests/test_api_categories.py:24 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_items.py:12 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_items.py:27 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_locations.py:24 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_movements.py:16 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_movements.py:30 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:21 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:31 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:39 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:51 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:71 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:72 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:75 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_api_users.py:76 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:38 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:234 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:235 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:245 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:328 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:336 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:348 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:364 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:368 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:372 — falso positivo: contraseña de prueba (fixture), no es un secreto
+tests/test_sprint001_tester.py:759 — falso positivo: contraseña de prueba (fixture), no es un secreto
+0cf5c09 tests/test_api_items.py — falso positivo: contraseña de prueba en versión anterior de tests
+0cf5c09 tests/test_api_movements.py — falso positivo: contraseña de prueba en versión anterior de tests
+536c128 tests/test_sprint001_tester.py — falso positivo: contraseña de prueba en versión anterior de tests
+64444bb innovacionEduca/AdminLTE-3.2.0/iframe-dark.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/iframe.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/index.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/index2.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/index3.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/buttons.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/general.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/icons.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/modals.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/navbar.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/ribbons.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/sliders.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/UI/timeline.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/calendar.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/charts/chartjs.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/charts/flot.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/charts/inline.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/charts/uplot.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/404.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/500.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/blank.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/contact-us.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/contacts.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/e-commerce.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/faq.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/invoice.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/language-menu.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/legacy-user-menu.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/lockscreen.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/login-v2.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/login.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/pace.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/profile.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/project-add.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/project-detail.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/project-edit.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/projects.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/recover-password-v2.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/recover-password.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/register-v2.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/examples/register.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/forms/advanced.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/forms/editors.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/forms/general.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/forms/validation.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/gallery.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/kanban.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/boxed.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/collapsed-sidebar.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/fixed-footer.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/fixed-sidebar-custom.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/fixed-sidebar.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/fixed-topnav.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/layout/top-nav-sidebar.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/mailbox/compose.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/mailbox/mailbox.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/mailbox/read-mail.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/search/enhanced-results.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/search/enhanced.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/search/simple-results.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/search/simple.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/tables/data.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/tables/jsgrid.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/tables/simple.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/pages/widgets.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/addon/hint/javascript-hint.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/ebnf/ebnf.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/factor/factor.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/handlebars/handlebars.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/livescript/livescript.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/nsis/nsis.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/rst/rst.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/rust/rust.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/smalltalk/smalltalk.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/wast/wast.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/AdminLTE-3.2.0/plugins/codemirror/mode/xquery/xquery.js — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/apps/templates/home/login.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+64444bb innovacionEduca/apps/templates/home/register.html — falso positivo: plantilla/JS de ejemplo AdminLTE (texto password/token)
+c3e347e templates/login.html — falso positivo: contraseña de prueba en versión anterior de tests
+c3e347e tests/test_api_categories.py — falso positivo: contraseña de prueba en versión anterior de tests
+c3e347e tests/test_api_locations.py — falso positivo: contraseña de prueba en versión anterior de tests
+c3e347e tests/test_api_users.py — falso positivo: contraseña de prueba en versión anterior de tests
