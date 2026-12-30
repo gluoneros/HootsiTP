@@ -494,4 +494,9 @@ Sin entradas todavía: el sprint está en planificación (pendiente de aprobaci�
 - **Casos manuales:** a 360px y 1280px recorrer `/login`, `/`, `/items/new` (con campos dinámicos de los 5 tipos), `/items/{id}`, `/items/{id}/movements` (mercancía con salida fallida y enser), `/admin/categories`, `/admin/locations` y `/admin/users`; confirmar ausencia de scroll horizontal y mensajes de error visibles.
 
 ## 9. Cierre
-Pendiente de ejecución del Sprint 002. Al cerrar se registrarán: SP planificados/terminados, cambios de arquitectura, dependencias nuevas, despliegue, deuda generada/lecciones, verificación final con veredicto del DOD y referencia a `docs/postmortem-sprint002.md`.
+- Fecha de cierre técnico: 2026-12-30.
+- Resultado: 13/13 tickets y 56/56 SP; grupos S002-G1 a S002-G4 cerrados.
+- Evidencia: suite SQLite 297 passed/2 skipped; `bash scripts/test-postgres.sh` 297 passed/0 skipped; carga T13 con p95 108.3 ms; `sprint.py revisar .` devuelve `OK: backlog coherente`.
+- Documentación final: `docs/arquitectura.md`, `docs/resultados-pruebas-sprint002.md`, `docs/resultados-carga-sprint002.md`, `docs/sprints.md` y `docs/postmortem-sprint002.md`.
+- Limitación aceptada: verificación visual manual 360/1280 pendiente por indisponibilidad del navegador; la suite estática responsiva pasa.
+- Revisión: pendiente de verificación final independiente.

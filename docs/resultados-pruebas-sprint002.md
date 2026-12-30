@@ -2,8 +2,8 @@
 
 ## Resumen
 - Fecha: 2026-12-30.
-- `python3 -m pytest -q`: **294 passed, 2 skipped** en SQLite; los dos skips son los casos condicionados a PostgreSQL en el entorno local.
-- `bash scripts/test-postgres.sh`: **294 passed**, exit 0, sin skips, en PostgreSQL 16 efímero (`postgres:16-alpine`) mediante Docker. ESC-009 quedó ejecutado dentro de la suite PostgreSQL.
+- `python3 -m pytest -q`: **297 passed, 2 skipped** en SQLite; los dos skips son los casos condicionados a PostgreSQL en el entorno local.
+- `bash scripts/test-postgres.sh`: **297 passed**, exit 0, sin skips, en PostgreSQL 16 efímero (`postgres:16-alpine`) mediante Docker. ESC-009 quedó ejecutado dentro de la suite PostgreSQL.
 - `python3 -m pytest tests/test_mvp_e2e.py tests/test_responsive.py -q`: **5 passed**, exit 0.
 - `python3 .agent/sprint-planner/scripts/sprint.py revisar .`: `OK: backlog coherente`.
 

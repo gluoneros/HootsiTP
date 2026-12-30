@@ -4,7 +4,7 @@ Activo: 002
 | Sprint | Fechas | Objetivo | SP plan | SP hechos | Estado |
 |---|---|---|---|---|---|
 | 001 | 2026-12-29 → 2027-01-12 | Fundación Flask + PostgreSQL, limpieza legacy, auth/RBAC, catálogos base y flujo vertical de mercancía (API REST + pruebas) | 29 | 29 | Completado |
-| 002 | 2026-12-30 → 2027-01-13 | MVP funcional completo: arranque reproducible con migraciones/bootstrap, atributos dinámicos, ciclo de vida de enseres, web completa (dashboard, artículos, movimientos y administración), pruebas PostgreSQL reales, verificación responsiva y carga RNF-001 | 56 | - | En curso |
+| 002 | 2026-12-30 → 2027-01-13 | MVP funcional completo: arranque reproducible con migraciones/bootstrap, atributos dinámicos, ciclo de vida de enseres, web completa (dashboard, artículos, movimientos y administración), pruebas PostgreSQL reales, verificación responsiva y carga RNF-001 | 56 | 56 | Completado |
 
 ## Sin planificar
 | Requisito o historia | Razón |

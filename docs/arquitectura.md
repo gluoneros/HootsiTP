@@ -81,7 +81,7 @@ flowchart LR
   - `category_fields` (`id`, `category_id` FK, `key`, `label`, `type`, `required`, `options` JSON, `active`; único `(category_id, key)`).
   - `items` (`id`, `category_id` FK, `location_id` FK, `responsible_id` FK, `name`, `price`, `serial_number`, `manufacturer`, `description`, `attributes` JSON/JSONB, `stock`, `status`, `active`; índices por FKs; migración `0002_item_search` añade B-tree compuesto `(active, id)` y, en PostgreSQL, GIN trigram `pg_trgm` sobre `name`/`serial_number`/`manufacturer` para las búsquedas de subcadena de `GET /api/v1/items`).
   - `movements` (`id`, `item_id` FK, `user_id` FK, `location_id` FK, `responsible_id` FK, `type`, `event`, `quantity`, `status`, `reason`, `created_at`; índice por `item_id`).
-- **Rendimiento (`RNF-001`, S002-T13):** carga verificada con 50.000 artículos, 50 usuarios concurrentes y 1.000 peticiones paginadas: p95 90.1 ms < 500 ms (detalles y comando en `docs/resultados-carga-sprint002.md`; script `scripts/load_test_items.py`).
+- **Rendimiento (`RNF-001`, S002-T13):** carga verificada con 50.000 artículos, 50 usuarios concurrentes y 1.000 peticiones paginadas: p95 108.3 ms < 500 ms (detalles y comando en `docs/resultados-carga-sprint002.md`; script `scripts/load_test_items.py`).
 - **Sensibilidad:** `password_hash` es dato sensible y nunca se expone en respuestas HTML/API ni logs. Las credenciales de `.env` son locales y los ejemplos usan placeholders; no hay secretos versionados en el árbol actual.
 
 ## Interfaces
@@ -127,6 +127,10 @@ flowchart LR
 ### ADR-007: Interfaz web server-side con CSS propio y sin CDN obligatorio (aceptada — implementada en G3)
 - **Decisión:** Las vistas web son plantillas Jinja que extienden `base.html` y usan `static/css/app.css` servido desde la raíz (`static_folder="../static"` en `create_app`); no requieren CDN ni JavaScript para funcionar. El login redirige a `/` o a un `next` local seguro y las vistas protegidas usan `login_required`.
 - **Consecuencias:** La lógica de filtrado/paginación y validación se comparte con la API mediante `services/reports.py` y `services/attributes.py`; todas las rutas `/admin/*` (categorías/campos, ubicaciones y usuarios) están implementadas y protegidas por `roles_required("admin")`.
+
+### ADR-008: Verificación E2E y responsiva como guardas automatizadas (aceptada — implementada en T12)
+- **Decisión:** Los escenarios MVP se recorren con el test client en `tests/test_mvp_e2e.py` y la responsividad se protege con comprobaciones estáticas en `tests/test_responsive.py`; la comprobación visual queda separada por depender del navegador disponible.
+- **Consecuencias:** La suite detecta regresiones de contrato, permisos y maquetación sin depender de un navegador, pero el cierre visual manual sigue siendo una actividad posterior cuando haya un navegador operativo.
 
 ## Dudas
 - ¿Qué estrategia de backups/retención de PostgreSQL requiere la empresa? *(Pendiente fuera del MVP).*
