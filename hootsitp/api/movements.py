@@ -4,7 +4,11 @@ from ..auth.decorators import get_current_user, login_required
 from ..errors import error_response
 from ..extensions import db
 from ..models import Item, Movement
-from ..services.movements import InsufficientStockError, register_merchandise_movement
+from ..services.movements import (
+    InsufficientStockError,
+    register_enser_movement,
+    register_merchandise_movement,
+)
 
 bp = Blueprint("api_movements", __name__)
 
@@ -27,6 +31,13 @@ def _serialize_movement(movement):
             "name": movement.location.name,
         },
         "location_id": movement.location_id,
+        "event": movement.event,
+        "status": movement.status,
+        "responsible_id": movement.responsible_id,
+        "responsible": None if movement.responsible is None else {
+            "id": movement.responsible.id,
+            "name": movement.responsible.name,
+        },
     }
 
 
@@ -36,11 +47,11 @@ def create_movement(item_id):
     item = db.session.get(Item, item_id)
     if item is None:
         return error_response("not_found", "Item not found", 404)
-    if item.category.kind != "mercancia":
-        return _bad_request("Movements are only available for merchandise items", "item_id")
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return _bad_request("A JSON object is required")
+    if item.category.kind != "mercancia":
+        return _create_enser_movement(item, data)
     if set(data) - {"type", "quantity", "reason", "location_id"}:
         return _bad_request("Unknown or unsupported field(s)")
     move_type = data.get("type")
@@ -67,6 +78,37 @@ def create_movement(item_id):
     except InsufficientStockError:
         return error_response("stock_insufficient", "Insufficient stock for this withdrawal", 409)
     return jsonify({"movement": _serialize_movement(movement), "stock": updated_item.stock}), 201
+
+
+def _create_enser_movement(item, data):
+    if set(data) - {"event", "status", "location_id", "responsible_id", "reason"}:
+        return _bad_request("Unknown or unsupported field(s)")
+    event = data.get("event")
+    if event not in {"estado", "reasignacion", "baja"}:
+        return _bad_request("event must be one of 'estado', 'reasignacion' or 'baja'", "event")
+    reason = data.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        return _bad_request("reason must be a non-empty string", "reason")
+    user = get_current_user()
+    try:
+        movement, updated_item = register_enser_movement(
+            item.id, user.id, event,
+            status=data.get("status"),
+            location_id=data.get("location_id"),
+            responsible_id=data.get("responsible_id"),
+            reason=reason,
+        )
+    except LookupError as exc:
+        return error_response("not_found", str(exc), 404)
+    except ValueError as exc:
+        return _bad_request(str(exc))
+    return jsonify({
+        "movement": _serialize_movement(movement),
+        "status": updated_item.status,
+        "location_id": updated_item.location_id,
+        "responsible_id": updated_item.responsible_id,
+        "active": updated_item.active,
+    }), 201
 
 
 @bp.get("/items/<int:item_id>/movements")

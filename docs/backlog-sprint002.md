@@ -2,14 +2,14 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**3/13 tickets · 10/56 SP**
+**6/13 tickets · 23/56 SP**
 
 - S002-G1 `████████` 3/3
-- S002-G2 `░░░░░░░░` 0/3
+- S002-G2 `████████` 3/3
 - S002-G3 `░░░░░░░░` 0/3
 - S002-G4 `░░░░░░░░` 0/4
 
-**Siguiente acción:** S002-T4 API de campos dinámicos por categoría (POST/PATCH fields) → 1. Añadir en `hootsitp/api/categories.py` el validador de campos y los serializadores públicos; definir reglas exactas de `key` (`^[a-z][a-z0-9_]{0,79}$`), `label`, `type`, `required` y `options`.
+**Siguiente acción:** S002-T7 Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011) → 1. Crear `hootsitp/services/reports.py` con las consultas de resumen y filtrado reutilizando la consulta de `items.py`; escribir pruebas de agregados y filtros en `tests/test_web_dashboard.py`.
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -111,9 +111,9 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S002-T4 | API de campos dinámicos por categoría (POST/PATCH fields) | 3 | S002-T2 | ⬜ |
-| S002-T5 | Validación de atributos dinámicos en artículos (alta/edición, conservación de inactivos) | 5 | S002-T4 | ⬜ |
-| S002-T6 | Ciclo de vida de enseres con eventos e historial (API) | 5 | S002-T2 | ⬜ |
+| S002-T4 | API de campos dinámicos por categoría (POST/PATCH fields) | 3 | S002-T2 | ✅ |
+| S002-T5 | Validación de atributos dinámicos en artículos (alta/edición, conservación de inactivos) | 5 | S002-T4 | ✅ |
+| S002-T6 | Ciclo de vida de enseres con eventos e historial (API) | 5 | S002-T2 | ✅ |
 
 **Criterios de Aceptación del Grupo:**
 - [ ] `ESC-003` y `ESC-004` pasan por API: los 5 tipos de campo validan valores, los requeridos faltantes o inválidos devuelven `400` y desactivar un campo conserva los valores previos.
@@ -127,16 +127,16 @@
 - Interfaces: recibe `Category`, `CategoryField`, `db`, `roles_required`, `error_response` y `_serialize_field` existentes; entrega endpoints de campos y helpers `validate_field_payload(data: dict, *, creating: bool) -> tuple[dict | None, Response | None]` y `serialize_field(field: CategoryField) -> dict` reutilizables por la web de administración.
 - TDD: sí
 - Criterios de aceptación:
-  - [ ] [CA-1] `POST /api/v1/categories/<id>/fields` sin sesión devuelve `401`; con `operador` devuelve `403` sin crear registros; con `admin` y categoría inexistente devuelve `404`; con datos válidos devuelve `201` con `{id, key, label, type, required, options, active}`.
-  - [ ] [CA-2] La validación de creación exige: `key` string que empiece por una letra minúscula y siga con 0 a 79 letras minúsculas, dígitos o guiones bajos; `label` string no vacío de hasta 120 caracteres; `type` en `{text, number, date, boolean, select}`; `required` boolean opcional (default `false`); `options` obligatorio para `select` como lista no vacía de strings no vacíos únicos y rechazado (`400`) para los demás tipos (se normaliza a `null`); campos desconocidos o tipos incorrectos devuelven `400` con `details.field`.
-  - [ ] [CA-3] Una `key` duplicada en la misma categoría devuelve `409`; la misma `key` en otra categoría se permite; el error de integridad concurrente también se traduce a `409`.
-  - [ ] [CA-4] `PATCH /api/v1/categories/<id>/fields/<field_id>` solo admin: permite `label`, `required`, `options`, `active`; rechaza con `400` intentar cambiar `key`, `type`, `category_id` o campos desconocidos; devuelve `404` si la categoría o el campo no existen o el campo no pertenece a la categoría; `active: false` conserva el registro y los valores guardados (no borra físicamente).
-  - [ ] [CA-5] `GET /api/v1/categories` sigue devolviendo todos los campos de cada categoría (activos e inactivos) con su bandera `active`, y la suite previa de categorías sigue en verde.
+  - [x] [CA-1] `POST /api/v1/categories/<id>/fields` sin sesión devuelve `401`; con `operador` devuelve `403` sin crear registros; con `admin` y categoría inexistente devuelve `404`; con datos válidos devuelve `201` con `{id, key, label, type, required, options, active}`.
+  - [x] [CA-2] La validación de creación exige: `key` string que empiece por una letra minúscula y siga con 0 a 79 letras minúsculas, dígitos o guiones bajos; `label` string no vacío de hasta 120 caracteres; `type` en `{text, number, date, boolean, select}`; `required` boolean opcional (default `false`); `options` obligatorio para `select` como lista no vacía de strings no vacíos únicos y rechazado (`400`) para los demás tipos (se normaliza a `null`); campos desconocidos o tipos incorrectos devuelven `400` con `details.field`.
+  - [x] [CA-3] Una `key` duplicada en la misma categoría devuelve `409`; la misma `key` en otra categoría se permite; el error de integridad concurrente también se traduce a `409`.
+  - [x] [CA-4] `PATCH /api/v1/categories/<id>/fields/<field_id>` solo admin: permite `label`, `required`, `options`, `active`; rechaza con `400` intentar cambiar `key`, `type`, `category_id` o campos desconocidos; devuelve `404` si la categoría o el campo no existen o el campo no pertenece a la categoría; `active: false` conserva el registro y los valores guardados (no borra físicamente).
+  - [x] [CA-5] `GET /api/v1/categories` sigue devolviendo todos los campos de cada categoría (activos e inactivos) con su bandera `active`, y la suite previa de categorías sigue en verde.
 - Pasos:
-  - [ ] 1. Añadir en `hootsitp/api/categories.py` el validador de campos y los serializadores públicos; definir reglas exactas de `key` (`^[a-z][a-z0-9_]{0,79}$`), `label`, `type`, `required` y `options`.
-  - [ ] 2. Implementar `POST /categories/<int:category_id>/fields` y `PATCH /categories/<int:category_id>/fields/<int:field_id>` con `@roles_required("admin")`, manejo de `IntegrityError` y respuestas JSON uniformes.
-  - [ ] 3. Crear `tests/test_api_category_fields.py` cubriendo CA-1 a CA-5 (401/403/404/400/409, los 5 tipos, opciones inválidas, desactivación que conserva registro y categoría cruzada).
-  - [ ] 4. Actualizar `docs/arquitectura.md` (endpoints de campos y validación) y ejecutar `python3 -m pytest tests/test_api_category_fields.py tests/test_api_categories.py -q` y la suite completa.
+  - [x] 1. Añadir en `hootsitp/api/categories.py` el validador de campos y los serializadores públicos; definir reglas exactas de `key` (`^[a-z][a-z0-9_]{0,79}$`), `label`, `type`, `required` y `options`.
+  - [x] 2. Implementar `POST /categories/<int:category_id>/fields` y `PATCH /categories/<int:category_id>/fields/<int:field_id>` con `@roles_required("admin")`, manejo de `IntegrityError` y respuestas JSON uniformes.
+  - [x] 3. Crear `tests/test_api_category_fields.py` cubriendo CA-1 a CA-5 (401/403/404/400/409, los 5 tipos, opciones inválidas, desactivación que conserva registro y categoría cruzada).
+  - [x] 4. Actualizar `docs/arquitectura.md` (endpoints de campos y validación) y ejecutar `python3 -m pytest tests/test_api_category_fields.py tests/test_api_categories.py -q` y la suite completa.
 - Verificación: `python3 -m pytest tests/test_api_category_fields.py tests/test_api_categories.py -q` → exit 0; `python3 -m pytest -q` → exit 0.
 
 ### [S002-T5] Validación de atributos dinámicos en artículos (alta/edición, conservación de inactivos)
@@ -146,16 +146,16 @@
 - Interfaces: recibe `Category`, `CategoryField`, `Item`, `db`, `error_response`; entrega `class AttributeValidationError(ValueError)` con atributo `field`, `validate_field_value(field: CategoryField, value: object) -> object` y `validate_item_attributes(category: Category, incoming: dict | None, *, existing: dict | None = None) -> dict`.
 - TDD: sí
 - Criterios de aceptación:
-  - [ ] [CA-1] En creación (`existing=None`), `attributes` debe ser dict; para cada campo activo requerido de la categoría debe estar presente y ser válido; si falta o es inválido se devuelve `400` con `{"error": {"code", "message", "details": {"field": "<key>"}}}` y no se crea el artículo (`ESC-003`).
-  - [ ] [CA-2] Validación por tipo para campos activos definidos: `text` string (si `required`, no vacío tras `strip`); `number` entero o decimal finito distinto de `bool`; `date` string ISO `YYYY-MM-DD` válida; `boolean` booleano; `select` valor perteneciente a `options`. Opcionales ausentes o `null` se aceptan; `null` explícito se guarda como `null`.
-  - [ ] [CA-3] En edición con `attributes`, el servicio combina los valores entrantes sobre los almacenados: conserva las claves de campos inactivos aunque no se envíen (`ESC-004`), valida el resultado contra los campos activos (requeridos y tipos) y rechaza con `400` intentar escribir un campo definido inactivo; si no se envía `attributes`, no revalida ni altera los atributos.
-  - [ ] [CA-4] Las claves que no corresponden a ningún `CategoryField` de la categoría se conservan y aceptan sin validar (compatibilidad con atributos legacy de Sprint 001, p. ej. `attributes={"color": "azul"}`), documentado en la ficha y en `docs/arquitectura.md`.
-  - [ ] [CA-5] `GET /api/v1/items` y `GET /api/v1/items/<id>` devuelven el diccionario `attributes` completo con los valores de campos inactivos; crear un artículo en categoría sin campos o solo con campos opcionales sigue funcionando con `attributes={}` o parcial.
+  - [x] [CA-1] En creación (`existing=None`), `attributes` debe ser dict; para cada campo activo requerido de la categoría debe estar presente y ser válido; si falta o es inválido se devuelve `400` con `{"error": {"code", "message", "details": {"field": "<key>"}}}` y no se crea el artículo (`ESC-003`).
+  - [x] [CA-2] Validación por tipo para campos activos definidos: `text` string (si `required`, no vacío tras `strip`); `number` entero o decimal finito distinto de `bool`; `date` string ISO `YYYY-MM-DD` válida; `boolean` booleano; `select` valor perteneciente a `options`. Opcionales ausentes o `null` se aceptan; `null` explícito se guarda como `null`.
+  - [x] [CA-3] En edición con `attributes`, el servicio combina los valores entrantes sobre los almacenados: conserva las claves de campos inactivos aunque no se envíen (`ESC-004`), valida el resultado contra los campos activos (requeridos y tipos) y rechaza con `400` intentar escribir un campo definido inactivo; si no se envía `attributes`, no revalida ni altera los atributos.
+  - [x] [CA-4] Las claves que no corresponden a ningún `CategoryField` de la categoría se conservan y aceptan sin validar (compatibilidad con atributos legacy de Sprint 001, p. ej. `attributes={"color": "azul"}`), documentado en la ficha y en `docs/arquitectura.md`.
+  - [x] [CA-5] `GET /api/v1/items` y `GET /api/v1/items/<id>` devuelven el diccionario `attributes` completo con los valores de campos inactivos; crear un artículo en categoría sin campos o solo con campos opcionales sigue funcionando con `attributes={}` o parcial.
 - Pasos:
-  - [ ] 1. Crear `hootsitp/services/attributes.py` con `AttributeValidationError`, `validate_field_value` y `validate_item_attributes`; escribir primero en `tests/test_item_attributes.py` los casos por tipo, requeridos, fechas inválidas, `bool` como number y select fuera de opciones.
-  - [ ] 2. Integrar el servicio en `_validate_payload`/`create_item`/`update_item` de `hootsitp/api/items.py`, mapeando `AttributeValidationError` a `400` uniforme con `details.field`; mantener intactos los campos editables permitidos (`D001`) y la baja lógica.
-  - [ ] 3. Añadir pruebas de `ESC-003` (field `ram_gb` number required), `ESC-004` (campo desactivado no se borra del item y sigue visible en GET), preservación de claves legacy y conflicto con campo inactivo.
-  - [ ] 4. Actualizar `docs/arquitectura.md` (servicios de catálogo/atributos, flujo de validación) y ejecutar `python3 -m pytest tests/test_item_attributes.py tests/test_api_items.py -q` y la suite completa.
+  - [x] 1. Crear `hootsitp/services/attributes.py` con `AttributeValidationError`, `validate_field_value` y `validate_item_attributes`; escribir primero en `tests/test_item_attributes.py` los casos por tipo, requeridos, fechas inválidas, `bool` como number y select fuera de opciones.
+  - [x] 2. Integrar el servicio en `_validate_payload`/`create_item`/`update_item` de `hootsitp/api/items.py`, mapeando `AttributeValidationError` a `400` uniforme con `details.field`; mantener intactos los campos editables permitidos (`D001`) y la baja lógica.
+  - [x] 3. Añadir pruebas de `ESC-003` (field `ram_gb` number required), `ESC-004` (campo desactivado no se borra del item y sigue visible en GET), preservación de claves legacy y conflicto con campo inactivo.
+  - [x] 4. Actualizar `docs/arquitectura.md` (servicios de catálogo/atributos, flujo de validación) y ejecutar `python3 -m pytest tests/test_item_attributes.py tests/test_api_items.py -q` y la suite completa.
 - Verificación: `python3 -m pytest tests/test_item_attributes.py tests/test_api_items.py -q` → exit 0 (incluye `ESC-003` y `ESC-004`); `python3 -m pytest -q` → exit 0.
 
 ### [S002-T6] Ciclo de vida de enseres con eventos e historial (API)
@@ -165,16 +165,16 @@
 - Interfaces: recibe `Item`, `Movement`, `Location`, `User`, `Category`, `db`; entrega `register_enser_movement(item_id: int, user_id: int, event: str, *, status: str | None = None, location_id: int | None = None, responsible_id: int | None = None, reason: str) -> tuple[Movement, Item]` y amplía el serializador de movimientos con `event`, `status`, `responsible_id` y `responsible`.
 - TDD: sí
 - Criterios de aceptación:
-  - [ ] [CA-1] En `POST /api/v1/items/<id>/movements` sobre `enser` se acepta exactamente `{event, status?, location_id?, responsible_id?, reason}`: `event` en `{estado, reasignacion, baja}`, `reason` string no vacío; campos desconocidos o `type`/`quantity` en un enser devuelven `400`; un `event` en mercancía también devuelve `400`; sin sesión `401`; ítem inexistente `404`; ambos roles `admin` y `operador` permitidos.
-  - [ ] [CA-2] Evento `estado`: exige `status` en `{activo, desgastado, de_baja}`; puede incluir `location_id` y/o `responsible_id` para aplicarlos en el mismo evento; actualiza el ítem y el movimiento guarda `event="estado"`, `status`, referencias y motivo (`ESC-007`: `desgastado` + `Taller` + `Falla de bisagra` en un solo POST).
-  - [ ] [CA-3] Evento `reasignacion`: exige al menos uno de `location_id` o `responsible_id`; valida que existan (`404` si no) y actualiza solo las referencias enviadas; rechaza `status` en este evento con `400`; el estado del enser no cambia y el movimiento guarda el evento y las referencias resultantes.
-  - [ ] [CA-4] Evento `baja`: fija `status="de_baja"` y `active=False` (baja lógica conservando historial); el ítem deja de aparecer en `GET /api/v1/items` por defecto pero sigue accesible por `GET /api/v1/items/<id>`; el movimiento registra `event="baja"`, `status="de_baja"` y el motivo.
-  - [ ] [CA-5] `GET /api/v1/items/<id>/movements` devuelve los eventos de enser en orden cronológico con `event`, `status`, `location`, `responsible`, `reason`, `user` y `created_at`; la escritura usa `.with_for_update()` y transacción atómica (sin persistir el movimiento si falla la validación), y la respuesta `201` incluye `movement` y el estado/refs resultantes (`status`, `location_id`, `responsible_id`, `active`).
+  - [x] [CA-1] En `POST /api/v1/items/<id>/movements` sobre `enser` se acepta exactamente `{event, status?, location_id?, responsible_id?, reason}`: `event` en `{estado, reasignacion, baja}`, `reason` string no vacío; campos desconocidos o `type`/`quantity` en un enser devuelven `400`; un `event` en mercancía también devuelve `400`; sin sesión `401`; ítem inexistente `404`; ambos roles `admin` y `operador` permitidos.
+  - [x] [CA-2] Evento `estado`: exige `status` en `{activo, desgastado, de_baja}`; puede incluir `location_id` y/o `responsible_id` para aplicarlos en el mismo evento; actualiza el ítem y el movimiento guarda `event="estado"`, `status`, referencias y motivo (`ESC-007`: `desgastado` + `Taller` + `Falla de bisagra` en un solo POST).
+  - [x] [CA-3] Evento `reasignacion`: exige al menos uno de `location_id` o `responsible_id`; valida que existan (`404` si no) y actualiza solo las referencias enviadas; rechaza `status` en este evento con `400`; el estado del enser no cambia y el movimiento guarda el evento y las referencias resultantes.
+  - [x] [CA-4] Evento `baja`: fija `status="de_baja"` y `active=False` (baja lógica conservando historial); el ítem deja de aparecer en `GET /api/v1/items` por defecto pero sigue accesible por `GET /api/v1/items/<id>`; el movimiento registra `event="baja"`, `status="de_baja"` y el motivo.
+  - [x] [CA-5] `GET /api/v1/items/<id>/movements` devuelve los eventos de enser en orden cronológico con `event`, `status`, `location`, `responsible`, `reason`, `user` y `created_at`; la escritura usa `.with_for_update()` y transacción atómica (sin persistir el movimiento si falla la validación), y la respuesta `201` incluye `movement` y el estado/refs resultantes (`status`, `location_id`, `responsible_id`, `active`).
 - Pasos:
-  - [ ] 1. En `hootsitp/services/movements.py` añadir validación de eventos de enser y `register_enser_movement` con consulta bloqueada `.with_for_update()`/`populate_existing()`, validación de referencias y commit único.
-  - [ ] 2. En `hootsitp/api/movements.py` bifurcar por `item.category.kind`, validar el sobre JSON del enser, serializar `event`/`status`/`responsible` y devolver el resultado del enser sin romper el contrato de mercancía.
-  - [ ] 3. Crear `tests/test_enser_lifecycle.py` con `ESC-007` (un solo evento), reasignación, baja lógica con historial, errores 400/401/404, ambos roles y comprobación de rollback sin movimiento.
-  - [ ] 4. Actualizar `docs/arquitectura.md` y ejecutar `python3 -m pytest tests/test_enser_lifecycle.py tests/test_api_movements.py -q` y la suite completa.
+  - [x] 1. En `hootsitp/services/movements.py` añadir validación de eventos de enser y `register_enser_movement` con consulta bloqueada `.with_for_update()`/`populate_existing()`, validación de referencias y commit único.
+  - [x] 2. En `hootsitp/api/movements.py` bifurcar por `item.category.kind`, validar el sobre JSON del enser, serializar `event`/`status`/`responsible` y devolver el resultado del enser sin romper el contrato de mercancía.
+  - [x] 3. Crear `tests/test_enser_lifecycle.py` con `ESC-007` (un solo evento), reasignación, baja lógica con historial, errores 400/401/404, ambos roles y comprobación de rollback sin movimiento.
+  - [x] 4. Actualizar `docs/arquitectura.md` y ejecutar `python3 -m pytest tests/test_enser_lifecycle.py tests/test_api_movements.py -q` y la suite completa.
 - Verificación: `python3 -m pytest tests/test_enser_lifecycle.py tests/test_api_movements.py -q` → exit 0 (incluye `ESC-007`); `python3 -m pytest -q` → exit 0.
 
 ---
@@ -183,7 +183,7 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S002-T7 | Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011) | 5 | S002-T3 | ⬜ |
+| S002-T7 | Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011) | 5 | S002-T3 | ⏳ |
 | S002-T8 | Web de artículos: listado, alta, detalle, edición y baja lógica con atributos dinámicos | 8 | S002-T5, S002-T7 | ⬜ |
 | S002-T9 | Web de movimientos: mercancía y enseres con errores visibles | 5 | S002-T6, S002-T8 | ⬜ |
 

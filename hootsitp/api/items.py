@@ -7,6 +7,7 @@ from ..auth.decorators import login_required
 from ..errors import error_response
 from ..extensions import db
 from ..models import Category, Item, Location, User
+from ..services.attributes import AttributeValidationError, validate_item_attributes
 
 bp = Blueprint("api_items", __name__)
 
@@ -199,6 +200,10 @@ def create_item():
     if error:
         return error
     category = values.pop("_category")
+    try:
+        values["attributes"] = validate_item_attributes(category, values.get("attributes", {}))
+    except AttributeValidationError as exc:
+        return _bad_request(str(exc), exc.field)
     values["stock"] = 0
     if category.kind == "enser" and "status" not in values:
         values["status"] = "activo"
@@ -230,6 +235,13 @@ def update_item(item_id):
     if error:
         return error
     values.pop("_category", None)
+    if "attributes" in data:
+        try:
+            values["attributes"] = validate_item_attributes(
+                item.category, values["attributes"], existing=item.attributes or {}
+            )
+        except AttributeValidationError as exc:
+            return _bad_request(str(exc), exc.field)
     for field, value in values.items():
         setattr(item, field, value)
     db.session.commit()

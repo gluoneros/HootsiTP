@@ -1,10 +1,10 @@
 # Arquitectura: HootsiTP
-Modo: existente · Estado: sincronizado tras G1 del Sprint 002 · Fecha: 2026-12-29
+Modo: existente · Estado: sincronizado tras G2 del Sprint 002 · Fecha: 2026-12-29
 
 ## Resumen
 HootsiTP es un monolito modular en Flask + SQLAlchemy sobre PostgreSQL. La aplicación se crea con la factory `create_app()` en `hootsitp/__init__.py`, con modelos relacionales (`User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement`), autenticación/RBAC por sesión, API REST bajo `/api/v1`, vistas web con plantillas Jinja y despliegue Docker con `gunicorn` (`wsgi:app`). El esquema se versiona con Flask-Migrate/Alembic y el arranque Docker aplica migraciones y crea el administrador inicial desde variables de entorno antes de iniciar el servidor.
 
-El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y movimientos de mercancía). G1 del Sprint 002 añadió migraciones, bootstrap idempotente del admin, entrypoint Docker y el comando de pruebas PostgreSQL real. Los módulos del MVP pendientes se referencian en la tabla de componentes con su ticket del Sprint 002.
+El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y movimientos de mercancía). G1 del Sprint 002 añadió migraciones, bootstrap idempotente del admin, entrypoint Docker y el comando de pruebas PostgreSQL real; G2 incorporó la API de campos dinámicos por categoría, la validación de atributos en artículos y el ciclo de vida de enseres con historial. Los módulos del MVP pendientes se referencian en la tabla de componentes con su ticket del Sprint 002.
 
 ## Componentes
 | Componente | Responsabilidad | Ubicación | Depende de | Marca |
@@ -14,9 +14,9 @@ El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y m
 | Migraciones y bootstrap | `Migrate(app, db)`, migración inicial de las 6 tablas, `ensure_bootstrap_admin()` y CLI `bootstrap-admin` | `migrations/`, `hootsitp/cli.py` | Flask-Migrate/Alembic, modelos | [verificado] |
 | Autenticación y RBAC | Sesión por cookie, hashing `bcrypt`, `login_required`, `roles_required`, `/login`, `/logout` (web y API) | `hootsitp/auth/`, `hootsitp/web/auth.py`, `hootsitp/api/auth.py`, `templates/login.html` | `User` | [verificado] |
 | API REST `/api/v1` | `auth`, `users`, `locations`, `categories`, `items`, `movements`; registro automático por convención | `hootsitp/api/` | auth, modelos, servicios | [verificado] |
-| Servicios de negocio | Movimientos de mercancía `in`/`out` con bloqueo de fila (`with_for_update`) y rollback por stock insuficiente | `hootsitp/services/movements.py` | modelos, `db` | [verificado] |
-| Atributos dinámicos | API de campos por categoría y validación al crear/editar artículos | `hootsitp/api/categories.py`, `hootsitp/services/attributes.py`, `hootsitp/api/items.py` | modelos, `CategoryField` | [pendiente: S002-T4, S002-T5] |
-| Ciclo de vida de enseres | Eventos `estado`, `reasignacion`, `baja` e historial en movimientos | `hootsitp/services/movements.py`, `hootsitp/api/movements.py` | modelos, bloqueo de fila | [pendiente: S002-T6] |
+| Servicios de negocio | Movimientos de mercancía `in`/`out` y eventos de enser con bloqueo de fila (`with_for_update`), rollback por stock insuficiente y validación de motivo | `hootsitp/services/movements.py` | modelos, `db` | [verificado] |
+| Atributos dinámicos | Endpoints de campos por categoría (solo `admin`) y validación al crear/editar artículos, conservación de campos inactivos y claves legacy | `hootsitp/api/categories.py`, `hootsitp/services/attributes.py`, `hootsitp/api/items.py` | modelos, `CategoryField` | [verificado] |
+| Ciclo de vida de enseres | Eventos `estado`, `reasignacion`, `baja` e historial en movimientos con usuario, fecha y motivo | `hootsitp/services/movements.py`, `hootsitp/api/movements.py` | modelos, bloqueo de fila | [verificado] |
 | Web operativa | Layout responsivo propio, login redirigido a `/`, dashboard con filtros, artículos y movimientos | `hootsitp/web/`, `templates/`, `static/css/app.css`, `hootsitp/services/reports.py` | auth, servicios, modelos | [pendiente: S002-T7, S002-T8, S002-T9] |
 | Administración web | Gestión de categorías/campos, ubicaciones y usuarios solo para `admin` | `hootsitp/web/admin_*.py`, `templates/admin/` | auth/RBAC, modelos | [pendiente: S002-T10, S002-T11] |
 | Contenedores y entrypoint | Imagen Python 3.12 en una etapa, `gunicorn` en `0.0.0.0:5000` con `wsgi:app`; entrypoint ejecuta `db upgrade` + `bootstrap-admin` + `exec "$@"`; PostgreSQL 16 con volumen `pgdata` | `Dockerfile`, `docker-entrypoint.sh`, `docker-compose.yml`, `.env.example`, `wsgi.py` | Flask-Migrate, PostgreSQL | [verificado] |
@@ -50,16 +50,17 @@ flowchart LR
    - Sin sesión: API `/api/v1/*` responde `401` y las vistas web protegidas redirigen a `/login` (la redirección web a `/` con `next` local seguro está pendiente en S002-T7). Sin rol suficiente: `403`.
 3. **Categorías y atributos dinámicos (`RF-003`, `RF-004`, `RF-005`)**:
    - `[verificado]` CRUD de categorías en `/api/v1/categories` con `kind` `mercancia`/`enser` y `active`.
-   - `[pendiente: S002-T4]` `POST/PATCH /api/v1/categories/<id>/fields` solo `admin`, validación por tipo (`text`, `number`, `date`, `boolean`, `select`) y unicidad de `key` por categoría.
-   - `[pendiente: S002-T5]` validación de atributos de artículos contra campos activos, conservación de valores de campos inactivos y compatibilidad con claves legacy.
+   - `[verificado]` `POST/PATCH /api/v1/categories/<id>/fields` solo `admin` (sin sesión `401`, `operador` `403`), validación de `key` (`^[a-z][a-z0-9_]{0,79}$`), `label`, `type` (`text`, `number`, `date`, `boolean`, `select`), `required`, `options` obligatorias y únicas para `select`, unicidad de `key` por categoría (`409`) y PATCH limitado a `label`/`required`/`options`/`active` sin borrado físico. `GET /api/v1/categories` devuelve todos los campos con su bandera `active`.
+   - `[verificado]` `POST/PATCH /api/v1/items` validan `attributes` contra los campos activos de la categoría con `validate_item_attributes`: obligatorios presentes, tipos estrictos (`bool` no es `number`, fechas ISO, opciones válidas) y `400` con `details.field`; al editar se combinan valores entrantes sobre los guardados, se conservan valores de campos inactivos y claves legacy no definidas, y escribir un campo inactivo devuelve `400`. Si `attributes` se omite en PATCH no se revalida ni altera. `GET` devuelve el diccionario completo.
    - `[pendiente: S002-T10]` gestión web de categorías y campos para `admin`.
 4. **Movimientos de mercancía (`RF-006`, `RF-007`, `RNF-002`)** `[verificado]`:
    - `operador` o `admin` envía `{type: "in"|"out", quantity, reason, location_id}` a `POST /api/v1/items/<id>/movements`.
    - `register_merchandise_movement` bloquea la fila del artículo con `with_for_update()` y actualiza `stock` en una transacción.
    - Si `type == "out"` y `quantity > stock`, hace rollback y responde `409` sin crear movimiento ni alterar saldo.
    - La baja lógica y el historial usan `active=false`; no existen rutas de borrado físico (`ESC-010`).
-5. **Ciclo de vida de enseres (`RF-008`, `RF-009`)**:
-   - `[pendiente: S002-T6]` eventos `estado`, `reasignacion` y `baja` con bloqueo de fila, actualización de `status`/ubicación/responsable e historial con usuario, fecha y motivo.
+5. **Ciclo de vida de enseres (`RF-008`, `RF-009`)** `[verificado]`:
+   - `operador` o `admin` envía `{event, reason, ...}` a `POST /api/v1/items/<id>/movements` para artículos de categoría `enser`: `event` en `estado`, `reasignacion` o `baja`; campos desconocidos, `type`/`quantity` o eventos sobre mercancía devuelven `400`.
+   - `register_enser_movement` bloquea la fila con `with_for_update()`: `estado` actualiza `status` (`activo`, `desgastado` o `de_baja`) y puede actualizar `location_id`/`responsible_id`; `reasignacion` exige ubicación y/o responsable y rechaza `status`; `baja` fija `status="de_baja"` y `active=false`. Cada evento crea un `Movement` con usuario, fecha, motivo, evento, estado y referencias, y `GET /api/v1/items/<id>/movements` devuelve el historial paginado.
    - `[pendiente: S002-T9]` formulario e historial web de movimientos para mercancía y enseres.
 6. **Interfaz web y dashboard (`RF-010`, `RF-011`, `RNF-006`)**:
    - `[verificado]` `/login` y `POST /logout`; `GET /health` devuelve `{"status":"ok"}`.
@@ -81,13 +82,13 @@ flowchart LR
 ## Interfaces
 - **Web actual:** `GET/POST /login`, `POST /logout`, `GET /health`.
 - **Web pendiente:** `/` y `/items*` (S002-T7, S002-T8, S002-T9); `/admin/categories` (S002-T10); `/admin/locations` y `/admin/users` (S002-T11).
-- **API REST actual:** `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/users*`, `/api/v1/locations*`, `/api/v1/categories*`, `/api/v1/items*`, `/api/v1/items/<id>/movements`.
-- **API pendiente:** campos de categoría (S002-T4); validación de atributos (S002-T5); eventos de enser (S002-T6).
+- **API REST actual:** `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/users*`, `/api/v1/locations*`, `/api/v1/categories*` (incluye `POST/PATCH /api/v1/categories/<id>/fields`), `/api/v1/items*` (con validación de atributos) y `/api/v1/items/<id>/movements` (`GET` historial paginado; `POST` movimientos de mercancía o eventos de enser).
+- **API pendiente:** sin endpoints pendientes dentro del alcance MVP del Sprint 002.
 - **Errores:** JSON uniforme en `/api/*`; sin borrado físico por GET (`/delete/*` responde 404/405).
 
 ## Límites de confianza
 - **Entradas no confiables:** query strings, JSON de `/api/v1/*`, formularios HTML y credenciales.
-- **Validación:** activa para auth, usuarios, ubicaciones, categorías, artículos base y movimientos de mercancía; la validación estricta de atributos dinámicos y eventos de enser llega en S002-T5/T6. Errores esperados usan códigos `400/401/403/404/409` con mensaje y `details` cuando aplica.
+- **Validación:** activa para auth, usuarios, ubicaciones, categorías, campos dinámicos, atributos de artículos (incluidos tipos y campos inactivos), movimientos de mercancía y eventos de enser. Errores esperados usan códigos `400/401/403/404/409` con mensaje y `details` cuando aplica (por ejemplo `details.field` en atributos y campos).
 - **Secretos:** se leen de entorno/`.env` (`DATABASE_URL`, `SECRET_KEY`, `ADMIN_*`, `BCRYPT_LOG_ROUNDS`); `.env.example` contiene placeholders y `docker-compose.yml` no incrusta credenciales. El historial antiguo de `.env` sigue pendiente de confirmación del usuario y está fuera del Sprint 002.
 
 ## Decisiones
@@ -103,15 +104,20 @@ flowchart LR
 - **Decisión:** Patrón factory `create_app()` en `hootsitp/__init__.py`, instancia única `db` en `hootsitp/extensions.py`, modelos en `hootsitp/models/` y wrappers delgados en `app.py`, `index.py`, `utils/db.py` y `models/inventorys.py`.
 - **Consecuencias:** Punto de entrada `wsgi:app`, pruebas aisladas por app y una sola metadata de SQLAlchemy para migraciones.
 
-### ADR-004: Atributos dinámicos con `category_fields` + columna JSONB (aceptada — base en Sprint 001)
-- **Decisión:** Esquema lógico en `category_fields` y valores en `items.attributes` (JSON/JSONB), con validación en la capa de aplicación.
-- **Consecuencias:** Evita `ALTER TABLE` y EAV; requiere validación estricta y conservación de valores históricos (S002-T5).
+### ADR-004: Atributos dinámicos con `category_fields` + columna JSONB (aceptada — implementada en G2)
+- **Decisión:** Esquema lógico en `category_fields` y valores en `items.attributes` (JSON/JSONB), con validación estricta en la capa de aplicación (`hootsitp/services/attributes.py`).
+- **Consecuencias:** Evita `ALTER TABLE` y EAV; la validación solo exige campos activos definidos, conserva valores de campos inactivos y claves legacy no definidas, y rechaza escribir campos inactivos.
 
 ### ADR-005: Migraciones Alembic y bootstrap idempotente en Docker (aceptada — implementada en G1)
 - **Contexto:** El arranque anterior no creaba el esquema ni un admin inicial y prohibía `db.create_all()` en producción.
 - **Decisión:** Flask-Migrate/Alembic con una migración inicial versionada; `docker-entrypoint.sh` ejecuta `db upgrade`, `bootstrap-admin` y `exec "$@"`; credenciales de bootstrap vía `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`ADMIN_NAME`.
 - **Alternativas:** `db.create_all()` + seed en entrypoint (descartada: sin historial de esquema y contradice la prohibición de `create_all` en producción).
 - **Consecuencias:** Arranque reproducible sobre volumen vacío, migraciones repetibles y base para índices de rendimiento (S002-T13).
+
+### ADR-006: Ciclo de vida de enseres mediante eventos e historial en `movements` (aceptada — implementada en G2)
+- **Decisión:** Los eventos `estado`, `reasignacion` y `baja` viven en `POST /api/v1/items/<id>/movements` y en `register_enser_movement`, con bloqueo `FOR UPDATE`; `estado` admite `activo`/`desgastado`/`de_baja` y puede actualizar ubicación/responsable; `reasignacion` exige ubicación y/o responsable y no admite `status`; `baja` fija `status="de_baja"` y `active=false`. Cada evento se registra como `Movement` con usuario, fecha y motivo.
+- **Alternativas:** Borrado físico o campos de estado mutados sin historial (descartados: incumplen `RF-009` y auditoría).
+- **Consecuencias:** El historial completo se consulta paginado en `GET /api/v1/items/<id>/movements`; la UI web de movimientos de enseres queda para S002-T9.
 
 ## Dudas
 - ¿Qué estrategia de backups/retención de PostgreSQL requiere la empresa? *(Pendiente fuera del MVP).*
