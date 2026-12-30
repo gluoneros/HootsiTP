@@ -1,6 +1,7 @@
 import os
 
 from flask import Flask, jsonify
+from flask_migrate import Migrate
 
 from .config import Config, TestingConfig
 from .errors import register_error_handlers
@@ -25,8 +26,13 @@ def create_app(config_override: dict | None = None) -> Flask:
     db.init_app(app)
     register_error_handlers(app)
 
-    # Importing models registers their tables on the shared metadata before create_all/migrations.
+    # Importing models registers their tables on the shared metadata for Alembic autogeneration.
     from . import models  # noqa: F401
+
+    Migrate(app, db)
+
+    from .cli import register_cli
+    register_cli(app)
 
     from .api import register_api
     from .web import web_bp

@@ -1,114 +1,119 @@
 # Arquitectura: HootsiTP
-Modo: existente · Estado: aprobado · Fecha: 2026-12-27
+Modo: existente · Estado: sincronizado tras G1 del Sprint 002 · Fecha: 2026-12-29
 
 ## Resumen
-HootsiTP es actualmente un prototipo monolítico CRUD en Flask + SQLAlchemy + MySQL con un solo modelo (`Inventory`), rutas web y JSON mezcladas en `app.py`, una instancia duplicada de `SQLAlchemy`/`Inventory` sin enlazar y configuración Docker incoherente `[verificado: app.py:1-99]`, `[verificado: utils/db.py:1-3]`, `[verificado: docker-compose.yml:1-20]`.
-Para cumplir [spec.md](file:///home/usuario/proyectos/HootsiTP/docs/spec.md), la arquitectura objetivo `[propuesto]` mantiene el monolito modular en Flask, unifica la capa de datos sobre PostgreSQL, agrega autenticación/roles (`admin`/`operador`), separa vistas HTML de `/api/v1/*`, e incorpora categorías, atributos dinámicos, ubicaciones, responsables y movimientos transaccionales.
+HootsiTP es un monolito modular en Flask + SQLAlchemy sobre PostgreSQL. La aplicación se crea con la factory `create_app()` en `hootsitp/__init__.py`, con modelos relacionales (`User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement`), autenticación/RBAC por sesión, API REST bajo `/api/v1`, vistas web con plantillas Jinja y despliegue Docker con `gunicorn` (`wsgi:app`). El esquema se versiona con Flask-Migrate/Alembic y el arranque Docker aplica migraciones y crea el administrador inicial desde variables de entorno antes de iniciar el servidor.
+
+El Sprint 001 dejó operativa la base (factory, modelos, auth/RBAC, API CRUD y movimientos de mercancía). G1 del Sprint 002 añadió migraciones, bootstrap idempotente del admin, entrypoint Docker y el comando de pruebas PostgreSQL real. Los módulos del MVP pendientes se referencian en la tabla de componentes con su ticket del Sprint 002.
 
 ## Componentes
 | Componente | Responsabilidad | Ubicación | Depende de | Marca |
 |---|---|---|---|---|
-| Aplicación Flask / rutas actuales | Envoltorios legacy (`app.py`, `index.py`, `utils/db.py`, `models/inventorys.py`) | `app.py`, `index.py`, `utils/db.py` | `hootsitp` | [verificado] |
-| App factory y configuración | `create_app()`, lectura de entorno (`DATABASE_URL`, `SECRET_KEY`, `BCRYPT_LOG_ROUNDS`), `/health`, errores JSON `/api/*` | `hootsitp/__init__.py`, `hootsitp/config.py`, `hootsitp/extensions.py`, `hootsitp/errors.py` | `Flask`, `SQLAlchemy` | [verificado] |
-| Modelos de datos | `User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement` | `hootsitp/models/` | `hootsitp.extensions.db` | [verificado] |
-| Autenticación y RBAC | Hashing `bcrypt`, cookie de sesión, `login_required`, `roles_required`, `/login`, `/logout` | `hootsitp/auth/`, `hootsitp/web/auth.py`, `templates/login.html` | `hootsitp/models/user.py` | [verificado] |
-| API REST `/api/v1` | `auth`, `users`, `locations`, `categories`, `items`, `movements` (auto-registro por convención) | `hootsitp/api/` | `hootsitp/auth/`, `hootsitp/models/`, `hootsitp/services/` | [verificado] |
-| Servicios de negocio | Movimientos de mercancía (`in`/`out`) con bloqueo de fila (`with_for_update`) | `hootsitp/services/movements.py` | `hootsitp/models/`, `hootsitp.extensions.db` | [verificado] |
-| Contenedores y WSGI | Entrada `wsgi:app`; imagen Python + `gunicorn` en `0.0.0.0:5000`; `postgres:16-alpine` con volumen `pgdata` | `Dockerfile`, `docker-compose.yml`, `wsgi.py`, `.env.example`, `requirements.txt` | `hootsitp` | [verificado] |
-| Módulo de catálogo dinámico (pendiente) | Gestión y validación de `CategoryField` por categoría (`RF-004`, `RF-005`) | `hootsitp/api/categories.py` / web (futuro) | PostgreSQL | [propuesto] |
-| Ciclo de vida de enseres y vistas web (pendiente) | Eventos `activo`/`desgastado`/`de_baja`, dashboard y vistas HTML (`RF-008`, `RF-011`) | `hootsitp/services/`, `hootsitp/web/` (futuro) | PostgreSQL | [propuesto] |
+| App factory y configuración | `create_app()`, lectura de `DATABASE_URL`, `SECRET_KEY`, `BCRYPT_LOG_ROUNDS`, `/health`, errores JSON en `/api/*` | `hootsitp/__init__.py`, `hootsitp/config.py`, `hootsitp/extensions.py`, `hootsitp/errors.py` | Flask, SQLAlchemy | [verificado] |
+| Modelos de datos | `User`, `Location`, `Category`, `CategoryField`, `Item`, `Movement`, restricciones e índices | `hootsitp/models/` | `hootsitp.extensions.db` | [verificado: tests/test_migrations_bootstrap.py] |
+| Migraciones y bootstrap | `Migrate(app, db)`, migración inicial de las 6 tablas, `ensure_bootstrap_admin()` y CLI `bootstrap-admin` | `migrations/`, `hootsitp/cli.py` | Flask-Migrate/Alembic, modelos | [verificado] |
+| Autenticación y RBAC | Sesión por cookie, hashing `bcrypt`, `login_required`, `roles_required`, `/login`, `/logout` (web y API) | `hootsitp/auth/`, `hootsitp/web/auth.py`, `hootsitp/api/auth.py`, `templates/login.html` | `User` | [verificado] |
+| API REST `/api/v1` | `auth`, `users`, `locations`, `categories`, `items`, `movements`; registro automático por convención | `hootsitp/api/` | auth, modelos, servicios | [verificado] |
+| Servicios de negocio | Movimientos de mercancía `in`/`out` con bloqueo de fila (`with_for_update`) y rollback por stock insuficiente | `hootsitp/services/movements.py` | modelos, `db` | [verificado] |
+| Atributos dinámicos | API de campos por categoría y validación al crear/editar artículos | `hootsitp/api/categories.py`, `hootsitp/services/attributes.py`, `hootsitp/api/items.py` | modelos, `CategoryField` | [pendiente: S002-T4, S002-T5] |
+| Ciclo de vida de enseres | Eventos `estado`, `reasignacion`, `baja` e historial en movimientos | `hootsitp/services/movements.py`, `hootsitp/api/movements.py` | modelos, bloqueo de fila | [pendiente: S002-T6] |
+| Web operativa | Layout responsivo propio, login redirigido a `/`, dashboard con filtros, artículos y movimientos | `hootsitp/web/`, `templates/`, `static/css/app.css`, `hootsitp/services/reports.py` | auth, servicios, modelos | [pendiente: S002-T7, S002-T8, S002-T9] |
+| Administración web | Gestión de categorías/campos, ubicaciones y usuarios solo para `admin` | `hootsitp/web/admin_*.py`, `templates/admin/` | auth/RBAC, modelos | [pendiente: S002-T10, S002-T11] |
+| Contenedores y entrypoint | Imagen Python 3.12 en una etapa, `gunicorn` en `0.0.0.0:5000` con `wsgi:app`; entrypoint ejecuta `db upgrade` + `bootstrap-admin` + `exec "$@"`; PostgreSQL 16 con volumen `pgdata` | `Dockerfile`, `docker-entrypoint.sh`, `docker-compose.yml`, `.env.example`, `wsgi.py` | Flask-Migrate, PostgreSQL | [verificado] |
+| Pruebas y verificación | `pytest.ini` sin plugin Playwright, suite SQLite/PostgreSQL efímera (`scripts/test-postgres.sh`), E2E/responsive y carga | `tests/`, `scripts/`, `docs/resultados-*.md` | pytest, Docker | [parcial: E2E/responsive/carga pendientes S002-T12, S002-T13] |
 
 ## Diagrama
-Estado actual (izquierda) y arquitectura objetivo (derecha):
-
 ```mermaid
 flowchart LR
-  subgraph Actual["Estado actual (verificado)"]
-    U1[Usuario] --> APP["app.py (Flask + Inventory)"]
-    APP --> BP["routes/routes.py (/add)"]
-    APP --> MY[("MySQL (docker-compose)")]
-    IDX["index.py"] -.-> UDB["utils/db.py (sin init_app)"]
-    IDX --> APP
-  end
-
-  subgraph Objetivo["Estado objetivo (propuesto)"]
-    U2["Usuario / Cliente API"] --> WEB["Vistas HTML / API /api/v1"]
-    WEB --> AUTH["Auth y RBAC (admin/operador)"]
-    AUTH --> SVC["Servicios (Catálogo y Movimientos)"]
-    SVC --> PG[("PostgreSQL (JSONB + transacciones)")]
-  end
+  U[Usuario / Cliente API] -->|HTML| WEB["Web Flask (/login, /, /items, /admin)"]
+  U -->|JSON /api/v1| API["API REST"]
+  WEB --> AUTH["Auth y RBAC (sesión bcrypt)"]
+  API --> AUTH
+  WEB --> SVC["Servicios de negocio"]
+  API --> SVC
+  SVC --> DB[("PostgreSQL 16 (SQLAlchemy/Alembic)")]
+  AUTH --> DB
+  DOCKER["docker-entrypoint.sh: flask db upgrade + bootstrap-admin"] --> DB
+  DOCKER --> GUNICORN["gunicorn wsgi:app :5000"]
+  GUNICORN --> WEB
+  GUNICORN --> API
 ```
 
 ## Flujos
-Los flujos siguientes corresponden a los requisitos `Must` de [spec.md](file:///home/usuario/proyectos/HootsiTP/docs/spec.md):
-
-1. **Autenticación y permisos (`RF-001`, `RF-002`)** `[propuesto]`:
-   - El cliente envía credenciales a `/login` o `POST /api/v1/auth/login`.
-   - `auth/` valida hash (`bcrypt`/`Argon2`) contra PostgreSQL y emite sesión/token con rol (`admin`/`operador`).
-   - Si no hay sesión válida: API responde `401`; web redirige a `/login`. Si el rol no alcanza: API responde `403`.
-2. **Categorías y atributos dinámicos (`RF-003`, `RF-004`, `RF-005`)** `[propuesto]`:
-   - `admin` crea/edita categoría (`mercancia`/`enser`) y campos tipados (`text`, `number`, `date`, `boolean`, `select`).
-   - Al crear/editar un artículo, `catalog/` valida los campos base y los atributos activos de su categoría; si falta un campo requerido o el tipo es inválido, responde `400`.
-   - Al desactivar un campo (`active=false`), se oculta en formularios nuevos sin modificar valores previos almacenados en artículos existentes.
-3. **Movimientos de mercancía (`RF-006`, `RF-007`, `RNF-002`)** `[propuesto]`:
-   - `operador` o `admin` envía `{type: "in"|"out", quantity, reason, location_id}` a `/items/{id}/movements` o `POST /api/v1/items/{id}/movements`.
-   - `movements/` abre una transacción en PostgreSQL con bloqueo de fila (`SELECT ... FOR UPDATE`) sobre el artículo.
-   - Si `type == "out"` y `quantity > stock_actual`, hace rollback y responde `409` sin crear movimiento ni alterar saldo.
-4. **Ciclo de vida de enseres y baja lógica (`RF-008`, `RF-009`, `RF-012`)** `[propuesto]`:
-   - `operador` o `admin` registra cambio de estado (`activo`/`desgastado`/`de_baja`), ubicación y responsable mediante `POST`/`PATCH`.
-   - Cada cambio persiste en historial con usuario, fecha y motivo. Inactivar marca `active=false` sin borrado físico.
-   - *Nota actual:* hoy el borrado físico ocurre en `GET /delete/<int:item_id>` `[verificado: app.py:70-75]` y debe eliminarse.
+1. **Arranque reproducible (`RNF-007`, `ESC-011`)** `[verificado]`:
+   - `docker compose up --build -d` espera el healthcheck de PostgreSQL y arranca el contenedor web con `docker-entrypoint.sh`.
+   - El entrypoint ejecuta `flask --app wsgi db upgrade` (idempotente), luego `flask --app wsgi bootstrap-admin` y finalmente `exec "$@"` con gunicorn.
+   - `bootstrap-admin` lee `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME`; si faltan email/contraseña no crea nada y sale 0; si el email ya existe no modifica ni duplica el usuario. La contraseña debe tener al menos 8 caracteres y se guarda con bcrypt.
+2. **Autenticación y permisos (`RF-001`, `RF-002`)** `[verificado]`:
+   - El cliente envía credenciales a `POST /login` o `POST /api/v1/auth/login`.
+   - `auth/` valida bcrypt contra `users`, comprueba `active` y abre sesión con rol (`admin`/`operador`).
+   - Sin sesión: API `/api/v1/*` responde `401` y las vistas web protegidas redirigen a `/login` (la redirección web a `/` con `next` local seguro está pendiente en S002-T7). Sin rol suficiente: `403`.
+3. **Categorías y atributos dinámicos (`RF-003`, `RF-004`, `RF-005`)**:
+   - `[verificado]` CRUD de categorías en `/api/v1/categories` con `kind` `mercancia`/`enser` y `active`.
+   - `[pendiente: S002-T4]` `POST/PATCH /api/v1/categories/<id>/fields` solo `admin`, validación por tipo (`text`, `number`, `date`, `boolean`, `select`) y unicidad de `key` por categoría.
+   - `[pendiente: S002-T5]` validación de atributos de artículos contra campos activos, conservación de valores de campos inactivos y compatibilidad con claves legacy.
+   - `[pendiente: S002-T10]` gestión web de categorías y campos para `admin`.
+4. **Movimientos de mercancía (`RF-006`, `RF-007`, `RNF-002`)** `[verificado]`:
+   - `operador` o `admin` envía `{type: "in"|"out", quantity, reason, location_id}` a `POST /api/v1/items/<id>/movements`.
+   - `register_merchandise_movement` bloquea la fila del artículo con `with_for_update()` y actualiza `stock` en una transacción.
+   - Si `type == "out"` y `quantity > stock`, hace rollback y responde `409` sin crear movimiento ni alterar saldo.
+   - La baja lógica y el historial usan `active=false`; no existen rutas de borrado físico (`ESC-010`).
+5. **Ciclo de vida de enseres (`RF-008`, `RF-009`)**:
+   - `[pendiente: S002-T6]` eventos `estado`, `reasignacion` y `baja` con bloqueo de fila, actualización de `status`/ubicación/responsable e historial con usuario, fecha y motivo.
+   - `[pendiente: S002-T9]` formulario e historial web de movimientos para mercancía y enseres.
+6. **Interfaz web y dashboard (`RF-010`, `RF-011`, `RNF-006`)**:
+   - `[verificado]` `/login` y `POST /logout`; `GET /health` devuelve `{"status":"ok"}`.
+   - `[pendiente: S002-T7]` layout base responsivo, dashboard `/` con resumen por categoría/estado/ubicación, filtros y paginación.
+   - `[pendiente: S002-T8]` pantallas `/items`, `/items/new`, `/items/<id>` con atributos dinámicos activos, detalle histórico y baja lógica.
+   - `[pendiente: S002-T11]` administración web de ubicaciones y usuarios.
 
 ## Datos
-- **Actual `[verificado: app.py:11-21]`:** Única tabla `Inventory` en MySQL con `id`, `name`, `price`, `mac_address`, `serial_number`, `manufacturer`, `description`. Sin usuarios, ubicaciones, categorías ni historial. La base en Compose se llama `contactsdb` `[verificado: docker-compose.yml:18]`.
-- **Objetivo `[propuesto]`:** PostgreSQL como única BD con volumen persistente en Docker:
-  - `users` (`id`, `name`, `email`, `password_hash`, `role`, `active`).
-  - `locations` (`id`, `name`, `area`, `description`, `active`).
-  - `categories` (`id`, `name`, `kind` [`mercancia`|`enser`], `active`).
-  - `category_fields` (`id`, `category_id`, `key`, `label`, `type`, `required`, `options`, `active`).
-  - `items` (`id`, `category_id`, `location_id`, `responsible_id`, `name`, `price`, `serial_number`, `manufacturer`, `description`, `attributes` JSONB, `stock` int para mercancía, `status` para enser, `active`).
-  - `movements` (`id`, `item_id`, `user_id`, `location_id`, `responsible_id`, `type`/`event`, `quantity`, `status`, `reason`, `created_at`).
-- **Sensibilidad:** Datos internos de inventario empresarial; credenciales de acceso (`password_hash`) tratadas como dato sensible (nunca expuestas en API ni logs) y sin datos personales sensibles ni pagos según `docs/spec.md`.
+- **Motor:** PostgreSQL 16 (Docker `postgres:16-alpine`, volumen `pgdata`), accedido con SQLAlchemy 2 y `psycopg2-binary`. Las pruebas locales pueden usar SQLite en memoria; la suite PostgreSQL usa un contenedor efímero mediante `bash scripts/test-postgres.sh`.
+- **Esquema versionado con Alembic (`migrations/versions/afe3aaeb5bd9_initial_schema.py`):**
+  - `users` (`id`, `name`, `email` único con índice, `password_hash`, `role` con check `admin`/`operador`, `active`).
+  - `locations` (`id`, `name` único, `area`, `description`, `active`).
+  - `categories` (`id`, `name` único, `kind` con check `mercancia`/`enser`, `active`).
+  - `category_fields` (`id`, `category_id` FK, `key`, `label`, `type`, `required`, `options` JSON, `active`; único `(category_id, key)`).
+  - `items` (`id`, `category_id` FK, `location_id` FK, `responsible_id` FK, `name`, `price`, `serial_number`, `manufacturer`, `description`, `attributes` JSON/JSONB, `stock`, `status`, `active`; índices por FKs).
+  - `movements` (`id`, `item_id` FK, `user_id` FK, `location_id` FK, `responsible_id` FK, `type`, `event`, `quantity`, `status`, `reason`, `created_at`; índice por `item_id`).
+- **Sensibilidad:** `password_hash` es dato sensible y nunca se expone en respuestas HTML/API ni logs. Las credenciales de `.env` son locales y los ejemplos usan placeholders; no hay secretos versionados en el árbol actual.
 
 ## Interfaces
-- **Actuales `[verificado: app.py:24-95]`, `[verificado: routes/routes.py:12-14]`:**
-  - `GET /`, `GET /add`, `GET/POST /additem`, `GET /delete`, `GET /delete/<int:item_id>`, `GET /edit`, `GET/POST /edit/<int:item_id>`.
-- **Objetivo:** Pantallas web y API REST `/api/v1/*` definidas en la sección 4 de [spec.md](file:///home/usuario/proyectos/HootsiTP/docs/spec.md#L56-L86).
+- **Web actual:** `GET/POST /login`, `POST /logout`, `GET /health`.
+- **Web pendiente:** `/` y `/items*` (S002-T7, S002-T8, S002-T9); `/admin/categories` (S002-T10); `/admin/locations` y `/admin/users` (S002-T11).
+- **API REST actual:** `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/users*`, `/api/v1/locations*`, `/api/v1/categories*`, `/api/v1/items*`, `/api/v1/items/<id>/movements`.
+- **API pendiente:** campos de categoría (S002-T4); validación de atributos (S002-T5); eventos de enser (S002-T6).
+- **Errores:** JSON uniforme en `/api/*`; sin borrado físico por GET (`/delete/*` responde 404/405).
 
 ## Límites de confianza
-- **Entradas no confiables:** Parámetros de query, cuerpos JSON de `/api/v1/*`, formularios HTML (incluidos `attributes` dinámicos y `quantity`) y credenciales de inicio de sesión.
-- **Validación actual:** No existe validación de tipos ni esquemas; `app.py` lee `request.form[...]` directamente `[verificado: app.py:27-35]`, `[verificado: app.py:85-92]`.
-- **Validación objetivo `[propuesto]`:** Validar esquema, tipos y permisos en cada endpoint/servicio antes de escribir en PostgreSQL; errores `400/401/403/404/409` en formato uniforme.
-- **Secretos:** `config.py` lee variables desde `.env` / entorno `[verificado: config.py:5-10]`; actualmente `docker-compose.yml` hardcodea `MYSQL_ROOT_PASSWORD: root` `[verificado: docker-compose.yml:17]`. Según `docs/diagnostico-scout.md`, existe además un alerta histórica de `.env` con `SECRET_KEY` en commits antiguos (`64444bb`/`53cb778`) pendiente de confirmar.
+- **Entradas no confiables:** query strings, JSON de `/api/v1/*`, formularios HTML y credenciales.
+- **Validación:** activa para auth, usuarios, ubicaciones, categorías, artículos base y movimientos de mercancía; la validación estricta de atributos dinámicos y eventos de enser llega en S002-T5/T6. Errores esperados usan códigos `400/401/403/404/409` con mensaje y `details` cuando aplica.
+- **Secretos:** se leen de entorno/`.env` (`DATABASE_URL`, `SECRET_KEY`, `ADMIN_*`, `BCRYPT_LOG_ROUNDS`); `.env.example` contiene placeholders y `docker-compose.yml` no incrusta credenciales. El historial antiguo de `.env` sigue pendiente de confirmación del usuario y está fuera del Sprint 002.
 
 ## Decisiones
-### ADR-001: Migrar de MySQL a PostgreSQL (aceptada)
-- **Contexto:** `RF-013` en `docs/spec.md` establece PostgreSQL en sustitución de MySQL; el código actual aún usa `mysqlclient` e imagen `mysql` `[verificado: requirements.txt:9]`, `[verificado: docker-compose.yml:15]`.
-- **Decisión:** Usar PostgreSQL como base de datos única del sistema.
-- **Alternativas:** Mantener MySQL (descartada por decisión del usuario en ideación).
-- **Consecuencias:** Permite `JSONB` para atributos dinámicos y bloqueo de fila robusto para `RNF-002`, pero obliga a reemplazar driver, URI, `docker-compose.yml` y migraciones de esquema.
+### ADR-001: Migrar de MySQL a PostgreSQL (aceptada — implementada)
+- **Decisión:** PostgreSQL es la única base de datos del sistema; la imagen de Compose es `postgres:16-alpine` con volumen `pgdata` y las pruebas usan `psycopg2`.
+- **Consecuencias:** JSONB para atributos dinámicos, bloqueo de fila `FOR UPDATE` robusto y migraciones Alembic. El código legacy conserva wrappers de compatibilidad, pero no define un esquema MySQL.
 
 ### ADR-002: Exponer interfaz web HTML + API REST `/api/v1` desde el MVP (aceptada)
-- **Contexto:** El código actual mezcla vistas HTML con respuestas JSON ad-hoc en `app.py` `[verificado: app.py:24-53]`, `[verificado: app.py:70-75]`, `[verificado: app.py:82-95]`.
-- **Decisión:** Separar vistas HTML de una API REST `/api/v1` con formato uniforme de errores y mismas reglas de negocio desde el MVP (decisión del usuario en ideación).
-- **Alternativas:** Solo interfaz HTML en el MVP (descartada por el usuario).
-- **Consecuencias:** Facilita futuras integraciones, pero aumenta el esfuerzo de implementación y pruebas iniciales.
+- **Decisión:** Separar vistas HTML de la API REST bajo `/api/v1`, compartiendo auth, modelos y servicios de negocio.
+- **Consecuencias:** Las reglas de validación y permisos deben reutilizarse entre API y web (helpers de S002-T4/T5/T6).
 
-### ADR-003: Unificar `db` y modelos en una sola instancia antes de agregar features (aceptada — implementada en Sprint 001)
-- **Contexto:** `app.py` duplicaba `db` e `Inventory` frente a `utils/db.py` y `models/inventorys.py`, e `index.py` llamaba `db.create_all()` sobre la instancia no ligada.
-- **Decisión:** Adoptar patrón factory de Flask (`create_app` en `hootsitp/__init__.py`) con instancia única `db = SQLAlchemy()` en `hootsitp/extensions.py` y convertir `app.py`/`utils/db.py`/`models/inventorys.py` en envoltorios.
-- **Alternativas:** Mantener todo en un solo archivo `app.py` (descartada porque dificulta probar y escalar auth, catálogo y movimientos).
-- **Consecuencias:** Habilitó pruebas unitarias/integración limpias (`112 passed`) y un único punto de entrada (`wsgi:app`).
+### ADR-003: Unificar `db` y modelos en una sola instancia (aceptada — implementada en Sprint 001)
+- **Decisión:** Patrón factory `create_app()` en `hootsitp/__init__.py`, instancia única `db` en `hootsitp/extensions.py`, modelos en `hootsitp/models/` y wrappers delgados en `app.py`, `index.py`, `utils/db.py` y `models/inventorys.py`.
+- **Consecuencias:** Punto de entrada `wsgi:app`, pruebas aisladas por app y una sola metadata de SQLAlchemy para migraciones.
 
-### ADR-004: Almacenar atributos dinámicos con `category_fields` + valores `JSONB` (aceptada — base en Sprint 001)
-- **Contexto:** `RF-004` y `RF-005` requieren agregar, editar y desactivar campos por categoría sin alterar el esquema SQL ni perder valores históricos.
-- **Decisión:** Tabla `category_fields` para el esquema lógico por categoría y columna `JSONB` (`attributes`) en `items` para los valores guardados.
-- **Alternativas:** Modelo EAV (Entity-Attribute-Value) con una tabla de filas por atributo (más joins a 50.000 artículos); columnas dinámicas vía `ALTER TABLE` (riesgoso en producción).
-- **Consecuencias:** Consultas más simples e indexables con GIN en PostgreSQL; requiere validación estricta en la capa de aplicación antes de persistir.
+### ADR-004: Atributos dinámicos con `category_fields` + columna JSONB (aceptada — base en Sprint 001)
+- **Decisión:** Esquema lógico en `category_fields` y valores en `items.attributes` (JSON/JSONB), con validación en la capa de aplicación.
+- **Consecuencias:** Evita `ALTER TABLE` y EAV; requiere validación estricta y conservación de valores históricos (S002-T5).
+
+### ADR-005: Migraciones Alembic y bootstrap idempotente en Docker (aceptada — implementada en G1)
+- **Contexto:** El arranque anterior no creaba el esquema ni un admin inicial y prohibía `db.create_all()` en producción.
+- **Decisión:** Flask-Migrate/Alembic con una migración inicial versionada; `docker-entrypoint.sh` ejecuta `db upgrade`, `bootstrap-admin` y `exec "$@"`; credenciales de bootstrap vía `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`ADMIN_NAME`.
+- **Alternativas:** `db.create_all()` + seed en entrypoint (descartada: sin historial de esquema y contradice la prohibición de `create_all` en producción).
+- **Consecuencias:** Arranque reproducible sobre volumen vacío, migraciones repetibles y base para índices de rendimiento (S002-T13).
 
 ## Dudas
-- ¿Por qué existen dos Dockerfiles (`Dockerfile` y `hootsip.dockerfile`) y una etapa `alpine:3.20.2` descartada en `Dockerfile`? *(No verificado en el código; preguntar al responsable del repo).*
-- ¿Por qué `pyproject.toml` declara `requires-python = ">=3.14"` y `dependencies = []` mientras `Dockerfile` usa `python:3.8` y `requirements.txt` fija 13 paquetes? *(Preguntar al responsable qué versión de Python es la objetivo).*
-- ¿Cuál será el método de autenticación definitivo para `/api/v1` (cookie de sesión compartida con web vs. JWT/token)? *(Abierta en `docs/spec.md` §10).*
-- ¿El `SECRET_KEY` del `.env` histórico señalado en `docs/diagnostico-scout.md` (commits `64444bb`/`53cb778`) correspondía a un entorno real? *(Abierta en `docs/spec.md` §10).*
-- ¿Qué estrategia de backups/retención de PostgreSQL requiere la empresa? *(Abierta en `docs/spec.md` §10).*
+- ¿Qué estrategia de backups/retención de PostgreSQL requiere la empresa? *(Pendiente fuera del MVP).*
+- ¿El `SECRET_KEY` del `.env` histórico en commits antiguos correspondía a un entorno real? *(Pendiente de confirmación del usuario; fuera del Sprint 002).*
+- ¿Se mantendrá la sesión por cookie para la API a largo plazo o se añadirá token? *(Abierta en `docs/spec.md` §10; el MVP usa cookie de sesión).*

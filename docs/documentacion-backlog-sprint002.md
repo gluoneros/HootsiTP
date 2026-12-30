@@ -59,6 +59,11 @@ Supuesto: no existe `docs/historias_usuario.md`; se trabaja directamente con req
 - Quién decidió: agente (reversible).
 - Revisar si: se requiere interacción dinámica sin recarga para UX; se puede añadir mejora progresiva sin romper las rutas server-side.
 
+### DEC-05: Archivos de documentación fuera de los tickets de agente (2026-12-29, agente · reversible)
+- Contexto: el prompt de `desarrollador-sprint` prohíbe a los agentes modificar `docs/` y `tickets.py terminar` rechaza cambios en `docs/`; además, compartir `docs/arquitectura.md` en todos los tickets impedía el reparto en paralelo solicitado por el usuario.
+- Decisión: retirar las rutas `docs/*` de `- Archivos:` en los tickets; el coordinador sincroniza `docs/arquitectura.md` y los documentos de resultados al cerrar cada grupo, y conserva los criterios de aceptación del backlog.
+- Revisar si: se decide permitir a los agentes editar documentación del proyecto en una futura evolución de la skill.
+
 ## 4. Riesgos y puntos de atención
 | Riesgo o caso | Impacto | Ticket que lo cubre |
 |---|---|---|
@@ -76,6 +81,18 @@ Supuesto: no existe `docs/historias_usuario.md`; se trabaja directamente con req
 ## 5. Bitácora
 - 2026-12-29 · Restauración de `sprint.py`, reconstrucción/validación de `docs/postmortem-sprint001.md`, inspección de código y planificación del Sprint 002 con alcance Opción A aprobado por el usuario; creados `docs/backlog-sprint002.md`, `docs/documentacion-backlog-sprint002.md` y actualizado `docs/sprints.md`; siguiente: validar con `sprint.py mapa`/`revisar`, presentar resumen y esperar aprobación antes de desarrollar.
 
+- 2026-12-29 · S002-T1 cerrado y marcado ✅ tras aprobación del usuario
+
+- 2026-12-29 · Ajuste de `Archivos` para no contar `docs/` como conflicto entre tickets y permitir ejecución paralela con codex y pi:swift; documentación de arquitectura a cargo del coordinador al cerrar grupo.
+
+- 2026-12-29 · S002-T2 integrado por codex
+
+- 2026-12-29 · Verificación del coordinador para S002-T2: `docker compose up --build -d` sobre volumen vacío desde la rama del grupo creó las 6 tablas + `alembic_version`, bootstrap del admin, `/health` 200, login API 200 y web 302; reinicio con `down` + `up -d` mantuvo 1 usuario admin y `Bootstrap admin unchanged`.
+
+- 2026-12-29 · S002-T3 integrado por pi
+
+- 2026-12-29 · grupo S002-G1 aprobado y cerrado
+
 ## 6. Errores y bloqueos
 | Ticket | Qué falló | Qué se intentó | Estado |
 |---|---|---|---|
@@ -84,8 +101,74 @@ Supuesto: no existe `docs/historias_usuario.md`; se trabaja directamente con req
 | Planificación (documentación) | No existía `docs/postmortem-sprint001.md`; el cierre del Sprint 001 no tenía verificación formal ni DOD marcados. | Se reconstruyó el postmortem desde `docs/documentacion-backlog-sprint001.md`, `docs/resultados-pruebas-sprint001.md`, git y la ejecución de la suite; se validó con `postmortem.py revisar` (OK). Se añadieron flechas de comprobación al DOD del Sprint 001 sin cambiar su alcance. | Resuelto; pendiente de aprobación del usuario en el resumen de planificación si desea ajustes. |
 | Planificación (entorno) | No había contenedores corriendo y el admin de verificación del Sprint 001 quedó en el volumen `pgdata` creado manualmente. | `docker compose down` ya se había ejecutado; el Sprint 002 parte de planificación y `S002-T2` reemplaza el bootstrap manual por migraciones/entrypoint. | Registrado para la ejecución. |
 
+- S002-T3 (pi, intento 1): reporte sin evidencia de: todo
+
+- S002-T3 (pi, intento 2): reporte sin evidencia de: todo
+
 ## 7. Registro de desarrollo por ticket
 Sin entradas todavía: el sprint está en planificación (pendiente de aprobación del usuario). Al desarrollar, cada ticket registrará aquí implementación, evidencia por criterio, pendientes y revisión según `contrato-tickets.md`.
+
+### [S002-T1] Comando único de pruebas y suite PostgreSQL real (ESC-009)
+- Agente: opencode (sesión previa, aprobado por usuario) · 2026-12-29
+- Implementación: pytest.ini, scripts/test-postgres.sh, tests/test_test_tooling.py, README.md (commit 9d3dc89)
+- Evidencia: `python3 -m pytest -q` → exit 0 (158 passed, 2 skipped); `bash scripts/test-postgres.sh` → exit 0 (160 passed, 0 skipped)
+- Reporte del agente:
+  [CA-1] `python3 -m pytest -q` → 158 passed, 2 skipped; `pytest.ini` contiene `testpaths = tests` y `addopts = -p no:playwright`.
+  [CA-2] `bash -n scripts/test-postgres.sh` y ejecución real → contenedor efímero `postgres:16-alpine` con trap, `pg_isready`, `TEST_DATABASE_URL`, `python3 -m pytest -q` y código de salida propagado.
+  [CA-3] `bash scripts/test-postgres.sh` → 160 passed, 0 skipped; `bash scripts/test-postgres.sh -v -k "concurrent or esc009"` → 2 passed (incluye `test_concurrent_withdrawals_serialize_on_postgres`).
+  [CA-4] `README.md` documenta `python3 -m pytest -q` y `bash scripts/test-postgres.sh` como comandos de pruebas.
+  Hallazgos/decisiones: `pytest.ini` desactiva el plugin global `pytest-playwright` sin variables externas; el script usa puerto libre aleatorio y limpia el contenedor incluso ante fallo.
+- Revisión: aprobado por el usuario (indicó desarrollar todo el sprint 2 con codex y pi)
+
+### [S002-T2] Migraciones Alembic/Flask-Migrate y bootstrap idempotente del admin en Docker
+- Agente: codex · 2026-12-29
+- Implementación: .env.example, Dockerfile, docker-compose.yml, docker-entrypoint.sh, hootsitp/__init__.py, hootsitp/cli.py, migrations/README, migrations/alembic.ini, migrations/env.py, migrations/script.py.mako, migrations/versions/afe3aaeb5bd9_initial_schema.py, requirements.txt, tests/test_migrations_bootstrap.py
+- Evidencia: `python3 -m pytest -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S002-T2
+  
+  [CA-1] `python3 -m pytest -q tests/test_migrations_bootstrap.py` → migración SQLite crea seis tablas, restricciones e índices comprobados; upgrade repetido pasa. Migración PostgreSQL no verificada: daemon Docker inaccesible.
+  [CA-2] `python3 -m pytest -q tests/test_migrations_bootstrap.py` → creación admin bcrypt, repetición sin cambios, credenciales incompletas, contraseña corta y login API/web: 7 passed.
+  [CA-3] `docker compose config --quiet` con valores ficticios → configuración válida; `docker info` → `permission denied` en `/var/run/docker.sock`, por lo que no se verificaron arranque, `/health` ni login dentro de Docker.
+  [CA-4] `tests/test_config_files.py`, `tests/test_migrations_bootstrap.py` y `docker compose config --quiet` → configuración de una etapa, gunicorn, entrypoint, defaults de bootstrap y placeholders comprobados.
+  [CA-5] `python3 -m pytest -q` → 165 passed, 2 skipped; `docker compose config --quiet` → válido. No se pudo ejecutar el ciclo real de Docker por falta de permiso al daemon.
+  
+  ## Hallazgos y decisiones
+  
+  - Se fijó Flask-Migrate 4.1.0 y se registró `Migrate(app, db)` en la factory. La migración inicial define las seis tablas de los modelos, restricciones e índices; no se añadió `db.create_all()` a producción.
+  - `ensure_bootstrap_admin()` retorna `False` si falta email/contraseña o el usuario ya existe. Rechaza una contraseña corta sin exponer su valor y crea únicamente un admin activo con bcrypt.
+  - El entrypoint aplica `flask db upgrade`, ejecuta bootstrap y luego `exec "$@"`; Compose espera el healthcheck de PostgreSQL.
+  - No se modificó `docs/`: la regla explícita del ticket lo prohíbe, aunque el listado de archivos solicitados incluye `docs/arquitectura.md`. La documentación arquitectónica queda pendiente.
+  - PostgreSQL real y ciclo Docker con volumen vacío/segundo arranque quedan pendientes por `permission denied` al socket `/var/run/docker.sock`.
+- Revisión: pendiente del usuario
+
+### [S002-T3] Sincronizar arquitectura, README y empaquetado (pyproject, hootsip.dockerfile)
+- Agente: pi · 2026-12-29
+- Implementación: README.md, hootsip.dockerfile, pyproject.toml, tests/test_docs_packaging.py
+- Evidencia: `python3 -m pytest -q` → exit 0 en la rama del ticket y en la del grupo
+- Reporte del agente:
+  # Reporte S002-T3
+  
+  ## Criterios de aceptación
+  - [CA-1] `python3 -m pytest tests/test_docs_packaging.py::test_pyproject_declares_python_312_and_runtime_dependencies -q` → PASSED. `pyproject.toml` ahora declara `requires-python = ">=3.12"` y `dependencies` con los 16 nombres de `requirements.txt` excluyendo `pytest` (verificado por comparación exacta de conjuntos en la prueba).
+  - [CA-2] `python3 -m pytest tests/test_docs_packaging.py -q` (pruebas de hootsip.dockerfile y README) → PASSED. `hootsip.dockerfile` eliminado con `git rm`; `git grep -in "hootsip.dockerfile" -- ':!docs/'` → sin coincidencias (exit 1); README sin `MYSQL_*`/`python app.py` (verificado por prueba y `git grep`), y con `.env`, `docker compose up --build`, `db upgrade`, `bootstrap-admin` y `python3 -m pytest -q`.
+  - [CA-3] Revisión de `docs/arquitectura.md` → ya refleja el estado real tras G1 (commit previo `dc3c053 docs(arquitectura): sincronizar base tras S002-T2`): factory `create_app()`, modelos, auth/RBAC, API `/api/v1`, PostgreSQL 16, migraciones/bootstrap, entrypoint Docker, web `/login`, y pendientes de S002 enlazados a tickets (S002-T4…T13). No contiene `mysqlclient`, `MYSQL_ROOT_PASSWORD` ni `>=3.14` (verificado por prueba).
+  - [CA-4] `python3 -m pytest tests/test_docs_packaging.py::test_no_key_contradictions_in_packaging_and_docs -q` → PASSED: ausencia de `mysqlclient`, `MYSQL_ROOT_PASSWORD` y `requires-python = ">=3.14"` en `README.md`, `pyproject.toml` y `docs/arquitectura.md`.
+  
+  ## Verificación global
+  - `python3 -m pytest -q` → `171 passed, 2 skipped`, exit 0 (incluye los 6 tests nuevos de `tests/test_docs_packaging.py`).
+  - `git grep` de referencias obsoletas en README → sin coincidencias.
+  
+  ## Hallazgos y decisiones
+  - **Divergencia ticket vs reglas:** el ticket pide actualizar `docs/arquitectura.md`, pero las reglas del encargo prohíben modificar `docs/` y la lista "Archivos" del ticket no lo incluye. Además, `docs/arquitectura.md` ya estaba sincronizado con el estado real por el commit `dc3c053` (previo a este ticket), por lo que CA-3 se cumple sin edición. No se modificó ningún archivo de `docs/`.
+  - Las referencias a `hootsip.dockerfile` que quedan en el repo están solo en `docs/backlog-sprint002.md` como metadato del ticket (no es documento de instalación), consistente con CA-2.
+  - `docs/arquitectura.md` y varios docs de backlog mencionan MySQL solo como contexto histórico/de decisiones (ADR-001), lo cual es correcto y no se tocó.
+  - `config.py` y `routes/` (legacy raíz) aún leen variables `MYSQL_*`; fuera del alcance del ticket (solo README/pyproject/dockerfile/tests) y ya cubiertos como wrappers legacy en la documentación. No se modificaron.
+  - La prueba `test_hootsip_dockerfile_is_removed_and_unreferenced` excluye su propio archivo del escaneo de referencias (necesariamente menciona el nombre para verificar su ausencia).
+  
+  ## Pendientes
+  - Ninguno dentro del ticket. Sin commit (no se hizo, según reglas).
+- Revisión: pendiente del usuario
 
 ## 8. Guía de pruebas
 - **Comando único local (SQLite en memoria):** `python3 -m pytest -q` (tras `S002-T1`; `pytest.ini` desactiva el plugin global `playwright`). La suite base de Sprint 001 es `155 passed, 2 skipped`; los 2 omitidos requieren PostgreSQL.

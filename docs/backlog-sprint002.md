@@ -2,14 +2,14 @@
 
 <!-- mapa:inicio -->
 ## Mapa de progreso
-**0/13 tickets · 0/56 SP**
+**3/13 tickets · 10/56 SP**
 
-- S002-G1 `░░░░░░░░` 0/3
+- S002-G1 `████████` 3/3
 - S002-G2 `░░░░░░░░` 0/3
 - S002-G3 `░░░░░░░░` 0/3
 - S002-G4 `░░░░░░░░` 0/4
 
-**Siguiente acción:** S002-T1 Comando único de pruebas y suite PostgreSQL real (ESC-009) → 1. Crear `pytest.ini` con `[pytest]`, `testpaths = tests` y `addopts = -p no:playwright`; ejecutar `python3 -m pytest -q` para confirmar que el plugin global de Playwright ya no rompe la recolección.
+**Siguiente acción:** S002-T4 API de campos dinámicos por categoría (POST/PATCH fields) → 1. Añadir en `hootsitp/api/categories.py` el validador de campos y los serializadores públicos; definir reglas exactas de `key` (`^[a-z][a-z0-9_]{0,79}$`), `label`, `type`, `required` y `options`.
 **Bloqueados:** ninguno
 <!-- mapa:fin -->
 
@@ -43,9 +43,9 @@
 
 | ID | Título | SP | Dependencias | Estado |
 |---|---|---|---|---|
-| S002-T1 | Comando único de pruebas y suite PostgreSQL real (ESC-009) | 3 | — | ⬜ |
-| S002-T2 | Migraciones Alembic/Flask-Migrate y bootstrap idempotente del admin en Docker | 5 | S002-T1 | ⬜ |
-| S002-T3 | Sincronizar arquitectura, README y empaquetado (pyproject, hootsip.dockerfile) | 2 | S002-T1, S002-T2 | ⬜ |
+| S002-T1 | Comando único de pruebas y suite PostgreSQL real (ESC-009) | 3 | — | ✅ |
+| S002-T2 | Migraciones Alembic/Flask-Migrate y bootstrap idempotente del admin en Docker | 5 | S002-T1 | ✅ |
+| S002-T3 | Sincronizar arquitectura, README y empaquetado (pyproject, hootsip.dockerfile) | 2 | S002-T1, S002-T2 | ✅ |
 
 **Criterios de Aceptación del Grupo:**
 - [ ] `python3 -m pytest -q` funciona sin variables de entorno especiales y `bash scripts/test-postgres.sh` ejecuta la suite completa sobre PostgreSQL real con `ESC-009` sin omitir.
@@ -58,51 +58,51 @@
 - Archivos: crear `pytest.ini` · crear `scripts/test-postgres.sh` · crear `tests/test_test_tooling.py` · modificar `README.md`
 - Interfaces: recibe el `conftest.py` existente que lee `TEST_DATABASE_URL`; entrega `python3 -m pytest -q` como comando único y `bash scripts/test-postgres.sh` como entrypoint de suite PostgreSQL.
 - Criterios de aceptación:
-  - [ ] [CA-1] `pytest.ini` define `testpaths = tests` y `addopts = -p no:playwright` de modo que `python3 -m pytest -q` recolecta y ejecuta la suite sin `PYTEST_DISABLE_PLUGIN_AUTOLOAD` ni otros flags manuales.
-  - [ ] [CA-2] `scripts/test-postgres.sh` levanta un contenedor `postgres:16-alpine` efímero con credenciales solo de prueba, espera con `pg_isready`, exporta `TEST_DATABASE_URL` apuntando a ese PostgreSQL, ejecuta `python3 -m pytest -q`, limpia el contenedor/temporales con `trap` incluso si falla y devuelve el código de salida de pytest.
-  - [ ] [CA-3] Con `TEST_DATABASE_URL` de PostgreSQL, `test_concurrent_withdrawals_serialize_on_postgres` de `ESC-009` se ejecuta (no se omite) y la suite termina con 0 skipped.
-  - [ ] [CA-4] `README.md` documenta el comando local (`python3 -m pytest -q`) y el de PostgreSQL (`bash scripts/test-postgres.sh`), sin mencionar `PYTEST_DISABLE_PLUGIN_AUTOLOAD` como requisito.
+  - [x] [CA-1] `pytest.ini` define `testpaths = tests` y `addopts = -p no:playwright` de modo que `python3 -m pytest -q` recolecta y ejecuta la suite sin `PYTEST_DISABLE_PLUGIN_AUTOLOAD` ni otros flags manuales.
+  - [x] [CA-2] `scripts/test-postgres.sh` levanta un contenedor `postgres:16-alpine` efímero con credenciales solo de prueba, espera con `pg_isready`, exporta `TEST_DATABASE_URL` apuntando a ese PostgreSQL, ejecuta `python3 -m pytest -q`, limpia el contenedor/temporales con `trap` incluso si falla y devuelve el código de salida de pytest.
+  - [x] [CA-3] Con `TEST_DATABASE_URL` de PostgreSQL, `test_concurrent_withdrawals_serialize_on_postgres` de `ESC-009` se ejecuta (no se omite) y la suite termina con 0 skipped.
+  - [x] [CA-4] `README.md` documenta el comando local (`python3 -m pytest -q`) y el de PostgreSQL (`bash scripts/test-postgres.sh`), sin mencionar `PYTEST_DISABLE_PLUGIN_AUTOLOAD` como requisito.
 - Pasos:
-  - [ ] 1. Crear `pytest.ini` con `[pytest]`, `testpaths = tests` y `addopts = -p no:playwright`; ejecutar `python3 -m pytest -q` para confirmar que el plugin global de Playwright ya no rompe la recolección.
-  - [ ] 2. Crear `scripts/test-postgres.sh` ejecutable (`chmod +x`) con `set -euo pipefail`, `trap` de limpieza, arranque de `postgres:16-alpine` en un puerto local libre, espera activa con `pg_isready`, export de `TEST_DATABASE_URL=postgresql+psycopg2://postgres:test@127.0.0.1:<puerto>/postgres` y ejecución de `python3 -m pytest -q`.
-  - [ ] 3. Crear `tests/test_test_tooling.py` verificando que `pytest.ini` desactiva `playwright` y que el script contiene `trap`, `pg_isready`, `TEST_DATABASE_URL` y `python3 -m pytest -q`.
-  - [ ] 4. Actualizar la sección de pruebas de `README.md` y ejecutar `python3 -m pytest -q` y `bash scripts/test-postgres.sh`; registrar la evidencia (incluido el test de `ESC-009` ejecutado) en la documentación.
+  - [x] 1. Crear `pytest.ini` con `[pytest]`, `testpaths = tests` y `addopts = -p no:playwright`; ejecutar `python3 -m pytest -q` para confirmar que el plugin global de Playwright ya no rompe la recolección.
+  - [x] 2. Crear `scripts/test-postgres.sh` ejecutable (`chmod +x`) con `set -euo pipefail`, `trap` de limpieza, arranque de `postgres:16-alpine` en un puerto local libre, espera activa con `pg_isready`, export de `TEST_DATABASE_URL=postgresql+psycopg2://postgres:test@127.0.0.1:<puerto>/postgres` y ejecución de `python3 -m pytest -q`.
+  - [x] 3. Crear `tests/test_test_tooling.py` verificando que `pytest.ini` desactiva `playwright` y que el script contiene `trap`, `pg_isready`, `TEST_DATABASE_URL` y `python3 -m pytest -q`.
+  - [x] 4. Actualizar la sección de pruebas de `README.md` y ejecutar `python3 -m pytest -q` y `bash scripts/test-postgres.sh`; registrar la evidencia (incluido el test de `ESC-009` ejecutado) en la documentación.
 - Verificación: `python3 -m pytest -q` → exit 0 sin variables especiales; `bash scripts/test-postgres.sh` → exit 0 con 0 skipped y `test_concurrent_withdrawals_serialize_on_postgres` ejecutado.
 
 ### [S002-T2] Migraciones Alembic/Flask-Migrate y bootstrap idempotente del admin en Docker
 - Historia o requisito: RF-013, RNF-007, ESC-011, A001-2
 - Cambio: Integrar Flask-Migrate/Alembic en `create_app`, generar la migración inicial de todas las tablas e índices del modelo, añadir un comando CLI de bootstrap idempotente del admin inicial desde variables de entorno y un entrypoint Docker que aplica `flask db upgrade` antes de arrancar gunicorn; actualizar Compose y `.env.example` sin secretos hardcodeados.
-- Archivos: modificar `requirements.txt` · modificar `hootsitp/__init__.py` · crear `hootsitp/cli.py` · crear `migrations/` (entorno y migración inicial) · crear `docker-entrypoint.sh` · modificar `Dockerfile` · modificar `docker-compose.yml` · modificar `.env.example` · crear `tests/test_migrations_bootstrap.py` · modificar `docs/arquitectura.md`
+- Archivos: modificar `requirements.txt` · modificar `hootsitp/__init__.py` · crear `hootsitp/cli.py` · crear `migrations/` (entorno y migración inicial) · crear `docker-entrypoint.sh` · modificar `Dockerfile` · modificar `docker-compose.yml` · modificar `.env.example` · crear `tests/test_migrations_bootstrap.py`
 - Interfaces: recibe `create_app`, modelos de `hootsitp/models/`, `db` y `Config`; entrega `Migrate(app, db)` registrado en la factory, comando `flask --app wsgi bootstrap-admin` y `ensure_bootstrap_admin() -> bool` en `hootsitp/cli.py`; el entrypoint Docker ejecuta `flask --app wsgi db upgrade`, `flask --app wsgi bootstrap-admin` y `exec "$@"`.
 - Criterios de aceptación:
-  - [ ] [CA-1] `flask --app wsgi db upgrade` crea desde cero en PostgreSQL las tablas `users`, `locations`, `categories`, `category_fields`, `items` y `movements` con sus restricciones e índices equivalentes a los modelos; repetir `upgrade` no falla y no usa `db.create_all` en código de producción.
-  - [ ] [CA-2] `flask --app wsgi bootstrap-admin` lee `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME` (default `Administrador`): si faltan email o contraseña termina con exit 0 sin crear nada y sin registrar secretos; si no existe el usuario crea un `admin` activo con hash bcrypt y contraseña de al menos 8 caracteres; si el email ya existe no duplica, no modifica el usuario y termina con exit 0.
-  - [ ] [CA-3] `docker compose up --build -d` sobre volumen `pgdata` vacío aplica migraciones, ejecuta bootstrap y deja la app saludable; `GET /health` devuelve `200`, el login API y web con el admin de bootstrap funciona y un segundo arranque no crea usuarios duplicados (`ESC-011`).
-  - [ ] [CA-4] `.env.example` documenta `ADMIN_EMAIL`, `ADMIN_PASSWORD` (placeholder no real, longitud >= 8) y `ADMIN_NAME`; `docker-compose.yml` los pasa al servicio web con defaults vacíos, sin credenciales hardcodeadas; `Dockerfile` mantiene una sola etapa Python, `gunicorn` en `0.0.0.0:5000` con `wsgi:app`, e integra el entrypoint sin `debug=True`.
-  - [ ] [CA-5] Las pruebas existentes de configuración (`tests/test_config_files.py`, `tests/test_sprint001_tester.py`) siguen pasando; las nuevas pruebas cubren CA-1/CA-2 en SQLite/CLI y la configuración del entrypoint sin requerir Docker daemon.
+  - [x] [CA-1] `flask --app wsgi db upgrade` crea desde cero en PostgreSQL las tablas `users`, `locations`, `categories`, `category_fields`, `items` y `movements` con sus restricciones e índices equivalentes a los modelos; repetir `upgrade` no falla y no usa `db.create_all` en código de producción.
+  - [x] [CA-2] `flask --app wsgi bootstrap-admin` lee `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME` (default `Administrador`): si faltan email o contraseña termina con exit 0 sin crear nada y sin registrar secretos; si no existe el usuario crea un `admin` activo con hash bcrypt y contraseña de al menos 8 caracteres; si el email ya existe no duplica, no modifica el usuario y termina con exit 0.
+  - [x] [CA-3] `docker compose up --build -d` sobre volumen `pgdata` vacío aplica migraciones, ejecuta bootstrap y deja la app saludable; `GET /health` devuelve `200`, el login API y web con el admin de bootstrap funciona y un segundo arranque no crea usuarios duplicados (`ESC-011`).
+  - [x] [CA-4] `.env.example` documenta `ADMIN_EMAIL`, `ADMIN_PASSWORD` (placeholder no real, longitud >= 8) y `ADMIN_NAME`; `docker-compose.yml` los pasa al servicio web con defaults vacíos, sin credenciales hardcodeadas; `Dockerfile` mantiene una sola etapa Python, `gunicorn` en `0.0.0.0:5000` con `wsgi:app`, e integra el entrypoint sin `debug=True`.
+  - [x] [CA-5] Las pruebas existentes de configuración (`tests/test_config_files.py`, `tests/test_sprint001_tester.py`) siguen pasando; las nuevas pruebas cubren CA-1/CA-2 en SQLite/CLI y la configuración del entrypoint sin requerir Docker daemon.
 - Pasos:
-  - [ ] 1. Añadir `Flask-Migrate` a `requirements.txt` (versión 4.x compatible con Flask 3.1/SQLAlchemy 2.0, fijada tras instalación) y registrar `Migrate(app, db)` en `hootsitp/__init__.py` sin llamar a `db.create_all()`.
-  - [ ] 2. Inicializar/crear `migrations/` con la migración inicial que replica los 6 modelos y sus índices; verificar `flask --app wsgi db upgrade` contra el PostgreSQL de `scripts/test-postgres.sh` o Docker.
-  - [ ] 3. Crear `hootsitp/cli.py` con `ensure_bootstrap_admin()` y el comando CLI `bootstrap-admin`; probar creación, repetición, credenciales incompletas y contraseña corta en `tests/test_migrations_bootstrap.py`.
-  - [ ] 4. Crear `docker-entrypoint.sh` (con `set -e`, espera opcional a PostgreSQL y `exec "$@"`), modificar `Dockerfile`, `docker-compose.yml` y `.env.example`; actualizar `docs/arquitectura.md` con migraciones, entrypoint y variables de bootstrap.
-  - [ ] 5. Ejecutar `python3 -m pytest -q` y verificar el arranque real con volumen vacío (`docker compose down -v && docker compose up --build -d`, login API/web, segundo arranque); registrar evidencia.
+  - [x] 1. Añadir `Flask-Migrate` a `requirements.txt` (versión 4.x compatible con Flask 3.1/SQLAlchemy 2.0, fijada tras instalación) y registrar `Migrate(app, db)` en `hootsitp/__init__.py` sin llamar a `db.create_all()`.
+  - [x] 2. Inicializar/crear `migrations/` con la migración inicial que replica los 6 modelos y sus índices; verificar `flask --app wsgi db upgrade` contra el PostgreSQL de `scripts/test-postgres.sh` o Docker.
+  - [x] 3. Crear `hootsitp/cli.py` con `ensure_bootstrap_admin()` y el comando CLI `bootstrap-admin`; probar creación, repetición, credenciales incompletas y contraseña corta en `tests/test_migrations_bootstrap.py`.
+  - [x] 4. Crear `docker-entrypoint.sh` (con `set -e`, espera opcional a PostgreSQL y `exec "$@"`), modificar `Dockerfile`, `docker-compose.yml` y `.env.example`; actualizar `docs/arquitectura.md` con migraciones, entrypoint y variables de bootstrap.
+  - [x] 5. Ejecutar `python3 -m pytest -q` y verificar el arranque real con volumen vacío (`docker compose down -v && docker compose up --build -d`, login API/web, segundo arranque); registrar evidencia.
 - Verificación: `python3 -m pytest -q` → exit 0; `docker compose down -v && docker compose up --build -d` → `/health` 200, login API/web 200 con admin de bootstrap y segundo `docker compose up -d` sin duplicar el usuario.
 
 ### [S002-T3] Sincronizar arquitectura, README y empaquetado (pyproject, hootsip.dockerfile)
 - Historia o requisito: A001-4, deuda técnica `hootsip.dockerfile` y `pyproject.toml`
 - Cambio: Actualizar `docs/arquitectura.md` al estado real tras G1 (componentes verificados, migraciones/bootstrap, PostgreSQL, flujos y pendientes de S002 referenciados por ticket), reescribir `README.md` para PostgreSQL/Docker/migraciones/pruebas y corregir `pyproject.toml` (`requires-python` y dependencias de ejecución alineadas con `requirements.txt`); eliminar `hootsip.dockerfile`.
-- Archivos: modificar `docs/arquitectura.md` · modificar `README.md` · modificar `pyproject.toml` · eliminar `hootsip.dockerfile` · crear `tests/test_docs_packaging.py`
+- Archivos: modificar `README.md` · modificar `pyproject.toml` · eliminar `hootsip.dockerfile` · crear `tests/test_docs_packaging.py`
 - Interfaces: Ninguna.
 - Criterios de aceptación:
-  - [ ] [CA-1] `pyproject.toml` declara `requires-python = ">=3.12"` y lista en `dependencies` los nombres de las dependencias de ejecución de `requirements.txt` (excluyendo `pytest`), sin `requires-python = ">=3.14"` ni `dependencies = []`.
-  - [ ] [CA-2] `hootsip.dockerfile` no existe y ningún test/documento de instalación lo referencia; `README.md` no menciona `MYSQL_*`, `python app.py` ni `MYSQL_PORT`, y explica `.env`, `docker compose up --build`, migraciones/bootstrap y pruebas.
-  - [ ] [CA-3] `docs/arquitectura.md` ya no describe el prototipo MySQL/SQLAlchemy duplicado como estado actual; documenta la arquitectura real (factory, modelos, auth/RBAC, API, PostgreSQL, migraciones, entrypoint, web `/login` y pendientes del Sprint 002 enlazados a tickets).
-  - [ ] [CA-4] `tests/test_docs_packaging.py` verifica CA-1, CA-2 y la ausencia de contradicciones clave (`mysqlclient`, `MYSQL_ROOT_PASSWORD`, `requires-python = ">=3.14"`).
+  - [x] [CA-1] `pyproject.toml` declara `requires-python = ">=3.12"` y lista en `dependencies` los nombres de las dependencias de ejecución de `requirements.txt` (excluyendo `pytest`), sin `requires-python = ">=3.14"` ni `dependencies` como lista vacía.
+  - [x] [CA-2] `hootsip.dockerfile` no existe y ningún test/documento de instalación lo referencia; `README.md` no menciona `MYSQL_*`, `python app.py` ni `MYSQL_PORT`, y explica `.env`, `docker compose up --build`, migraciones/bootstrap y pruebas.
+  - [x] [CA-3] `docs/arquitectura.md` ya no describe el prototipo MySQL/SQLAlchemy duplicado como estado actual; documenta la arquitectura real (factory, modelos, auth/RBAC, API, PostgreSQL, migraciones, entrypoint, web `/login` y pendientes del Sprint 002 enlazados a tickets).
+  - [x] [CA-4] `tests/test_docs_packaging.py` verifica CA-1, CA-2 y la ausencia de contradicciones clave (`mysqlclient`, `MYSQL_ROOT_PASSWORD`, `requires-python = ">=3.14"`).
 - Pasos:
-  - [ ] 1. Corregir `pyproject.toml` y eliminar `hootsip.dockerfile`; comprobar con `git grep` que no quedan referencias.
-  - [ ] 2. Reescribir `README.md` con requisitos, variables de `.env`, arranque Docker, migraciones/bootstrap, pruebas local/PostgreSQL y estructura del proyecto.
-  - [ ] 3. Actualizar `docs/arquitectura.md` (resumen, componentes, flujos, datos, interfaces, límites de confianza, decisiones y dudas) al estado real y marcar solo lo que sigue pendiente con su ticket de S002.
-  - [ ] 4. Crear `tests/test_docs_packaging.py`, ejecutar `python3 -m pytest -q` y registrar evidencia.
+  - [x] 1. Corregir `pyproject.toml` y eliminar `hootsip.dockerfile`; comprobar con `git grep` que no quedan referencias.
+  - [x] 2. Reescribir `README.md` con requisitos, variables de `.env`, arranque Docker, migraciones/bootstrap, pruebas local/PostgreSQL y estructura del proyecto.
+  - [x] 3. Actualizar `docs/arquitectura.md` (resumen, componentes, flujos, datos, interfaces, límites de confianza, decisiones y dudas) al estado real y marcar solo lo que sigue pendiente con su ticket de S002.
+  - [x] 4. Crear `tests/test_docs_packaging.py`, ejecutar `python3 -m pytest -q` y registrar evidencia.
 - Verificación: `python3 -m pytest -q` → exit 0 incluyendo `tests/test_docs_packaging.py`; revisión de `docs/arquitectura.md` y `README.md` sin referencias obsoletas a MySQL o `hootsip.dockerfile`.
 
 ---
@@ -123,17 +123,17 @@
 ### [S002-T4] API de campos dinámicos por categoría (POST/PATCH fields)
 - Historia o requisito: RF-004, RF-005, ESC-003, RNF-005, A001-6
 - Cambio: Implementar `POST /api/v1/categories/<id>/fields` y `PATCH /api/v1/categories/<id>/fields/<field_id>` solo para `admin`, con validación de metadatos (`key`, `label`, `type`, `required`, `options`, `active`), unicidad de `key` por categoría y desactivación lógica sin borrado físico.
-- Archivos: modificar `hootsitp/api/categories.py` · crear `tests/test_api_category_fields.py` · modificar `docs/arquitectura.md`
+- Archivos: modificar `hootsitp/api/categories.py` · crear `tests/test_api_category_fields.py`
 - Interfaces: recibe `Category`, `CategoryField`, `db`, `roles_required`, `error_response` y `_serialize_field` existentes; entrega endpoints de campos y helpers `validate_field_payload(data: dict, *, creating: bool) -> tuple[dict | None, Response | None]` y `serialize_field(field: CategoryField) -> dict` reutilizables por la web de administración.
 - TDD: sí
 - Criterios de aceptación:
   - [ ] [CA-1] `POST /api/v1/categories/<id>/fields` sin sesión devuelve `401`; con `operador` devuelve `403` sin crear registros; con `admin` y categoría inexistente devuelve `404`; con datos válidos devuelve `201` con `{id, key, label, type, required, options, active}`.
-  - [ ] [CA-2] La validación de creación exige: `key` string que cumpla `^[a-z][a-z0-9_]{0,79}$`; `label` string no vacío de hasta 120 caracteres; `type` en `{text, number, date, boolean, select}`; `required` boolean opcional (default `false`); `options` obligatorio para `select` como lista no vacía de strings no vacíos únicos y rechazado (`400`) para los demás tipos (se normaliza a `null`); campos desconocidos o tipos incorrectos devuelven `400` con `details.field`.
+  - [ ] [CA-2] La validación de creación exige: `key` string que empiece por una letra minúscula y siga con 0 a 79 letras minúsculas, dígitos o guiones bajos; `label` string no vacío de hasta 120 caracteres; `type` en `{text, number, date, boolean, select}`; `required` boolean opcional (default `false`); `options` obligatorio para `select` como lista no vacía de strings no vacíos únicos y rechazado (`400`) para los demás tipos (se normaliza a `null`); campos desconocidos o tipos incorrectos devuelven `400` con `details.field`.
   - [ ] [CA-3] Una `key` duplicada en la misma categoría devuelve `409`; la misma `key` en otra categoría se permite; el error de integridad concurrente también se traduce a `409`.
   - [ ] [CA-4] `PATCH /api/v1/categories/<id>/fields/<field_id>` solo admin: permite `label`, `required`, `options`, `active`; rechaza con `400` intentar cambiar `key`, `type`, `category_id` o campos desconocidos; devuelve `404` si la categoría o el campo no existen o el campo no pertenece a la categoría; `active: false` conserva el registro y los valores guardados (no borra físicamente).
   - [ ] [CA-5] `GET /api/v1/categories` sigue devolviendo todos los campos de cada categoría (activos e inactivos) con su bandera `active`, y la suite previa de categorías sigue en verde.
 - Pasos:
-  - [ ] 1. Añadir en `hootsitp/api/categories.py` el validador de campos y los serializadores públicos; definir reglas exactas de `key`, `label`, `type`, `required` y `options`.
+  - [ ] 1. Añadir en `hootsitp/api/categories.py` el validador de campos y los serializadores públicos; definir reglas exactas de `key` (`^[a-z][a-z0-9_]{0,79}$`), `label`, `type`, `required` y `options`.
   - [ ] 2. Implementar `POST /categories/<int:category_id>/fields` y `PATCH /categories/<int:category_id>/fields/<int:field_id>` con `@roles_required("admin")`, manejo de `IntegrityError` y respuestas JSON uniformes.
   - [ ] 3. Crear `tests/test_api_category_fields.py` cubriendo CA-1 a CA-5 (401/403/404/400/409, los 5 tipos, opciones inválidas, desactivación que conserva registro y categoría cruzada).
   - [ ] 4. Actualizar `docs/arquitectura.md` (endpoints de campos y validación) y ejecutar `python3 -m pytest tests/test_api_category_fields.py tests/test_api_categories.py -q` y la suite completa.
@@ -142,7 +142,7 @@
 ### [S002-T5] Validación de atributos dinámicos en artículos (alta/edición, conservación de inactivos)
 - Historia o requisito: RF-004, RF-005, ESC-003, ESC-004, A001-6
 - Cambio: Crear un servicio de atributos dinámicos que valide y combine valores según los `CategoryField` de la categoría (5 tipos, requeridos, opcionales, activos/inactivos) y integrarlo en `POST /api/v1/items` y `PATCH /api/v1/items/<id>` sin perder valores históricos de campos desactivados ni romper atributos legacy existentes.
-- Archivos: crear `hootsitp/services/attributes.py` · modificar `hootsitp/api/items.py` · crear `tests/test_item_attributes.py` · modificar `docs/arquitectura.md`
+- Archivos: crear `hootsitp/services/attributes.py` · modificar `hootsitp/api/items.py` · crear `tests/test_item_attributes.py`
 - Interfaces: recibe `Category`, `CategoryField`, `Item`, `db`, `error_response`; entrega `class AttributeValidationError(ValueError)` con atributo `field`, `validate_field_value(field: CategoryField, value: object) -> object` y `validate_item_attributes(category: Category, incoming: dict | None, *, existing: dict | None = None) -> dict`.
 - TDD: sí
 - Criterios de aceptación:
@@ -161,7 +161,7 @@
 ### [S002-T6] Ciclo de vida de enseres con eventos e historial (API)
 - Historia o requisito: RF-008, RF-009, ESC-007, RNF-002, A001-6
 - Cambio: Ampliar el servicio y la API de movimientos para que los artículos de categoría `enser` registren eventos `estado`, `reasignacion` y `baja` de forma transaccional con bloqueo de fila, actualizando estado/ubicación/responsable y guardando cada cambio en el historial con usuario, fecha y motivo.
-- Archivos: modificar `hootsitp/services/movements.py` · modificar `hootsitp/api/movements.py` · crear `tests/test_enser_lifecycle.py` · modificar `docs/arquitectura.md`
+- Archivos: modificar `hootsitp/services/movements.py` · modificar `hootsitp/api/movements.py` · crear `tests/test_enser_lifecycle.py`
 - Interfaces: recibe `Item`, `Movement`, `Location`, `User`, `Category`, `db`; entrega `register_enser_movement(item_id: int, user_id: int, event: str, *, status: str | None = None, location_id: int | None = None, responsible_id: int | None = None, reason: str) -> tuple[Movement, Item]` y amplía el serializador de movimientos con `event`, `status`, `responsible_id` y `responsible`.
 - TDD: sí
 - Criterios de aceptación:
@@ -195,7 +195,7 @@
 ### [S002-T7] Base web responsiva, sesión web y dashboard `/` con filtros y resumen (RF-011)
 - Historia o requisito: RF-001, RF-009, RF-010, RF-011, RNF-006, ESC-001, ESC-008
 - Cambio: Crear el layout web base con CSS propio responsivo, registrar el blueprint de vistas web, redirigir el login web a `/` (con `next` local seguro), añadir logout desde la navegación y construir el dashboard `/` con resumen de inventario (totales por categoría y conteo de enseres por estado/ubicación) y listado filtrado/paginado de artículos activos.
-- Archivos: crear `hootsitp/services/reports.py` · crear `hootsitp/web/views.py` · modificar `hootsitp/web/__init__.py` · modificar `hootsitp/web/auth.py` · crear `templates/base.html` · crear `templates/dashboard.html` · modificar `templates/login.html` · crear `static/css/app.css` · crear `tests/test_web_dashboard.py` · modificar `docs/arquitectura.md`
+- Archivos: crear `hootsitp/services/reports.py` · crear `hootsitp/web/views.py` · modificar `hootsitp/web/__init__.py` · modificar `hootsitp/web/auth.py` · crear `templates/base.html` · crear `templates/dashboard.html` · modificar `templates/login.html` · crear `static/css/app.css` · crear `tests/test_web_dashboard.py`
 - Interfaces: recibe `db`, `Item`, `Category`, `Location`, `login_required`, `get_current_user`, y el filtrado/paginación existentes; entrega rutas `GET /` y `GET/POST /login`, `POST /logout`, y `build_dashboard_context(args: dict) -> dict` en `hootsitp/services/reports.py`.
 - TDD: sí
 - Criterios de aceptación:
@@ -215,7 +215,7 @@
 ### [S002-T8] Web de artículos: listado, alta, detalle, edición y baja lógica con atributos dinámicos
 - Historia o requisito: RF-003, RF-004, RF-005, RF-009, RF-010, RF-012, RNF-006, ESC-003, ESC-004, ESC-008, A001-3
 - Cambio: Implementar las pantallas `/items`, `/items/new`, `/items/<id>` con alta, edición y baja lógica (`POST`, sin borrado físico), formularios que renderizan solo atributos dinámicos activos de la categoría para los 5 tipos, detalle que muestra también atributos históricos de campos inactivos e historial de movimientos, y validaciones/errores visibles reutilizando el servicio de atributos.
-- Archivos: crear `hootsitp/web/items.py` · crear `templates/items/list.html` · crear `templates/items/form.html` · crear `templates/items/detail.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_items.py` · modificar `docs/arquitectura.md`
+- Archivos: crear `hootsitp/web/items.py` · crear `templates/items/list.html` · crear `templates/items/form.html` · crear `templates/items/detail.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_items.py`
 - Interfaces: recibe `db`, `Item`, `Category`, `Location`, `User`, `Movement`, `login_required`, `get_current_user`, `validate_item_attributes` (S002-T5) y `serialize_item` (S002-T8 no requiere API); entrega rutas `GET /items`, `GET/POST /items/new`, `GET /items/<int:item_id>`, `POST /items/<int:item_id>` y `POST /items/<int:item_id>/deactivate`.
 - Criterios de aceptación:
   - [ ] [CA-1] `GET /items` requiere sesión (302 a login si no), lista artículos activos por defecto (opcional `active=false` para ver inactivos), soporta `kind`, `category_id`, `location_id`, `status`, `q`, `page` y `page_size=25`, muestra total y paginación conservando filtros, y marca los artículos inactivos cuando se consultan; filtros inválidos devuelven `400`.
@@ -234,7 +234,7 @@
 ### [S002-T9] Web de movimientos: mercancía y enseres con errores visibles
 - Historia o requisito: RF-006, RF-007, RF-008, RNF-006, ESC-005, ESC-006, ESC-007, A001-3
 - Cambio: Implementar `GET/POST /items/<id>/movements` con formulario e historial diferenciado por tipo de categoría: entradas/salidas de mercancía y eventos de estado/reasignación/baja de enseres; reutilizar los servicios transaccionales y mostrar errores de validación y `409` de stock insuficiente sin modificar el saldo.
-- Archivos: crear `hootsitp/web/movements.py` · crear `templates/items/movements.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_movements.py` · modificar `docs/arquitectura.md`
+- Archivos: crear `hootsitp/web/movements.py` · crear `templates/items/movements.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_movements.py`
 - Interfaces: recibe `db`, `Item`, `Location`, `User`, `Movement`, `login_required`, `get_current_user`, `register_merchandise_movement`, `InsufficientStockError` y `register_enser_movement` (S002-T6); entrega rutas `GET/POST /items/<int:item_id>/movements`.
 - Criterios de aceptación:
   - [ ] [CA-1] `GET /items/<id>/movements` sin sesión redirige a `/login`; ítem inexistente `404`; muestra historial cronológico con usuario, fecha, ubicación, motivo, tipo/cantidad o evento/estado, y un formulario adaptado al `kind`: mercancía (`type` in/out, `quantity`, `reason`, `location_id`) o enser (`event`, `status`, `location_id`, `responsible_id`, `reason`); las opciones de ubicaciones/responsables provienen de registros existentes y la maquetación es responsiva 360/1280.
@@ -269,7 +269,7 @@
 ### [S002-T10] Web de administración: categorías y atributos dinámicos (solo admin)
 - Historia o requisito: RF-002, RF-003, RF-004, RF-005, RNF-006, ESC-002, ESC-003, ESC-004
 - Cambio: Implementar `/admin/categories` solo para `admin`: listado de categorías con todos sus campos, alta/edición de categorías (nombre, tipo, activa), alta/edición/desactivación de campos dinámicos (clave, etiqueta, tipo, requerido, opciones, activo) con validaciones reutilizadas de T4 y errores visibles; añadir navegación de administración en `base.html`.
-- Archivos: crear `hootsitp/web/admin_categories.py` · crear `templates/admin/categories.html` · modificar `hootsitp/web/__init__.py` · modificar `templates/base.html` · crear `tests/test_web_admin_categories.py` · modificar `docs/arquitectura.md`
+- Archivos: crear `hootsitp/web/admin_categories.py` · crear `templates/admin/categories.html` · modificar `hootsitp/web/__init__.py` · modificar `templates/base.html` · crear `tests/test_web_admin_categories.py`
 - Interfaces: recibe `db`, `Category`, `CategoryField`, `roles_required`, `get_current_user` y helpers `validate_field_payload`/`serialize_field` (S002-T4); entrega rutas `GET /admin/categories`, `POST /admin/categories`, `POST /admin/categories/<int:category_id>`, `POST /admin/categories/<int:category_id>/fields` y `POST /admin/categories/<int:category_id>/fields/<int:field_id>`.
 - Criterios de aceptación:
   - [ ] [CA-1] `GET /admin/categories` sin sesión redirige a `/login`; con `operador` devuelve `403` y ninguna ruta POST permite mutar; con `admin` lista todas las categorías (activas e inactivas) con sus campos activos/inactivos y formularios de alta/edición.
@@ -287,7 +287,7 @@
 ### [S002-T11] Web de administración: ubicaciones y usuarios (solo admin)
 - Historia o requisito: RF-002, RF-009, RNF-003, RNF-006, ESC-002
 - Cambio: Implementar `/admin/locations` (alta, edición y baja lógica de ubicaciones con área y descripción) y `/admin/users` (alta con contraseña hasheada, edición de nombre/rol/activo y baja lógica) solo para `admin`, sin exponer jamás `password_hash`, con validaciones y errores visibles.
-- Archivos: crear `hootsitp/web/admin_locations.py` · crear `hootsitp/web/admin_users.py` · crear `templates/admin/locations.html` · crear `templates/admin/users.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_admin_locations_users.py` · modificar `docs/arquitectura.md`
+- Archivos: crear `hootsitp/web/admin_locations.py` · crear `hootsitp/web/admin_users.py` · crear `templates/admin/locations.html` · crear `templates/admin/users.html` · modificar `hootsitp/web/__init__.py` · crear `tests/test_web_admin_locations_users.py`
 - Interfaces: recibe `db`, `Location`, `User`, `roles_required`, `get_current_user`, `hash_password`; entrega rutas `GET/POST /admin/locations`, `POST /admin/locations/<int:location_id>`, `GET/POST /admin/users` y `POST /admin/users/<int:user_id>`.
 - Criterios de aceptación:
   - [ ] [CA-1] `GET /admin/locations` y `GET /admin/users` sin sesión redirigen a `/login`; con `operador` devuelven `403` y ningún POST permite mutar; con `admin` listan registros activos e inactivos.
@@ -305,7 +305,7 @@
 ### [S002-T12] Suite E2E de escenarios MVP, verificación responsiva y resultados
 - Historia o requisito: ESC-001 a ESC-011, RNF-006, A001-3, A001-5, A001-9
 - Cambio: Crear una suite de integración E2E sobre la app real (test client) que recorra los escenarios `ESC-001` a `ESC-011` combinando web y API, añadir comprobaciones estáticas de maquetación responsiva 360/1280, documentar los resultados y la verificación manual en `docs/resultados-pruebas-sprint002.md`, y verificar que `sprint.py revisar` queda sin errores del Sprint 002.
-- Archivos: crear `tests/test_mvp_e2e.py` · crear `tests/test_responsive.py` · crear `docs/resultados-pruebas-sprint002.md` · modificar `docs/arquitectura.md`
+- Archivos: crear `tests/test_mvp_e2e.py` · crear `tests/test_responsive.py`
 - Interfaces: Ninguna.
 - Criterios de aceptación:
   - [ ] [CA-1] `tests/test_mvp_e2e.py` cubre de extremo a extremo: `ESC-001` (API 401/web 302), `ESC-002` (operador 403 API y web admin sin mutación), `ESC-003` (categoría `Laptops` + campo `ram_gb` number required rechaza/acepta en API y web), `ESC-004` (campo desactivado oculto en alta y valor histórico visible en detalle/API), `ESC-005` y `ESC-006` (in/out y 409 visible sin movimiento), `ESC-007` (enser estado+reasignación con historial), `ESC-008` (baja lógica oculta por defecto y visible por detalle/historial), `ESC-010` (GET delete 404/405 sin mutar) y `ESC-011` (configuración compose/entrypoint/migraciones sin MySQL ni secretos versionados).
@@ -323,7 +323,7 @@
 ### [S002-T13] Prueba de carga RNF-001 (50.000 artículos, 50 usuarios) e índices de búsqueda
 - Historia o requisito: RNF-001, RF-010, A001-1
 - Cambio: Crear un script reproducible que siembra 50.000 artículos y 50 usuarios en PostgreSQL, ejecuta peticiones concurrentes autenticadas a `GET /api/v1/items?page=1&page_size=25` midiendo latencias y verificando p95 < 500 ms; añadir una migración de índices PostgreSQL si la medición lo requiere (por ejemplo GIN trigram para búsqueda de texto) y documentar resultados.
-- Archivos: crear `scripts/load_test_items.py` · crear `migrations/versions/0002_item_search_indexes.py` (o siguiente revisión) · crear `tests/test_load_test_script.py` · crear `docs/resultados-carga-sprint002.md` · modificar `docs/arquitectura.md`
+- Archivos: crear `scripts/load_test_items.py` · crear `migrations/versions/0002_item_search_indexes.py` (o siguiente revisión) · crear `tests/test_load_test_script.py`
 - Interfaces: recibe `create_app`, modelos y `DATABASE_URL` para sembrar; script CLI `python3 scripts/load_test_items.py --base-url URL --items 50000 --users 50 --requests 1000 --max-p95-ms 500` que imprime `n`, `p50_ms`, `p95_ms`, `max_ms` y devuelve exit 0 solo si p95 < umbral, exit 1 si lo supera y exit 2 ante error de configuración.
 - Criterios de aceptación:
   - [ ] [CA-1] El script siembra 50.000 artículos activos (categorías y ubicaciones de prueba, con datos de búsqueda variados) y 50 usuarios activos en la base indicada por `DATABASE_URL`, de forma repetible y aislada con un prefijo/marcador de prueba; no requiere introducir credenciales de producción y no deja la app en estado inconsistente si falla.
